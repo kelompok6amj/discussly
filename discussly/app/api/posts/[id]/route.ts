@@ -4,10 +4,11 @@ import { getCurrentUser } from '@/lib/auth';
 import { cacheDel } from '@/lib/cache';
 import { assertSameOrigin, safeErrorMessage } from '@/lib/security';
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const user = await getCurrentUser();
   const post = await prisma.post.findUnique({
-    where: { id: params.id },
+    where: { id: id },
     include: {
       author: { select: { id: true, username: true, displayName: true, avatar: true } },
       _count: { select: { likes: true, replies: true, reposts: true } },
@@ -51,7 +52,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   });
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const originErr = assertSameOrigin(req);
   if (originErr) return originErr;
 
@@ -59,13 +61,13 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const post = await prisma.post.findUnique({ where: { id: params.id }, select: { id: true, authorId: true } });
+    const post = await prisma.post.findUnique({ where: { id: id }, select: { id: true, authorId: true } });
     if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     if (post.authorId !== user.id && user.role !== 'admin') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    await prisma.post.delete({ where: { id: params.id } });
+    await prisma.post.delete({ where: { id: id } });
     await cacheDel('public_feed_v2');
     await cacheDel('public_feed');
     return NextResponse.json({ success: true }, { headers: { 'Cache-Control': 'no-store' } });
@@ -74,7 +76,8 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const originErr = assertSameOrigin(req);
   if (originErr) return originErr;
   const user = await getCurrentUser();
@@ -85,7 +88,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const content = typeof body?.content === 'string' ? body.content.replace(/\r\n/g, '\n').trim().slice(0, 500) : undefined;
     const mediaUrl = body?.mediaUrl === null ? null : (typeof body?.mediaUrl === 'string' && body.mediaUrl.startsWith('/api/uploads/') ? body.mediaUrl : undefined);
 
-    const post = await prisma.post.findUnique({ where: { id: params.id }, select: { id: true, authorId: true, parentPostId: true } });
+    const post = await prisma.post.findUnique({ where: { id: id }, select: { id: true, authorId: true, parentPostId: true } });
     if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     if (post.authorId !== user.id) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     if (post.parentPostId) return NextResponse.json({ error: 'Replies cannot be edited via this endpoint' }, { status: 400 });
@@ -93,23 +96,18 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (content === undefined && mediaUrl === undefined) {
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
     }
-    if (content !== undefined && !content && mediaUrl !== null) {
-      // allow empty content only if removing? no, require content or image
-    }
-    const data: any = {};
-    if (content !== undefined) data.content = content;
-    if (mediaUrl !== undefined) data.mediaUrl = mediaUrl;
-    if (!data.content && !(data.mediaUrl ?? (mediaUrl === null ? null : 'keep'))) {
-      // ensure post still has content or media
-    }
-
-    const existing = await prisma.post.findUnique({ where: { id: params.id }, select: { content: true, mediaUrl: true } });
-    const nextContent = content !== undefined ? content : (existing?.content || '');
-    const nextMedia = mediaUrl !== undefined ? mediaUrl : (existing?.mediaUrl || null);
+    const existing = await prisma.post.findUnique({ where: { id }, select: { content: true, mediaUrl: true } });
+    if (!existing) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    const nextContent = content !== undefined ? content : (existing.content || '');
+    const nextMedia = mediaUrl !== undefined ? mediaUrl : (existing.mediaUrl || null);
     if (!nextContent && !nextMedia) return NextResponse.json({ error: 'Content or image is required' }, { status: 400 });
 
+    const data: Record<string, unknown> = { editedAt: new Date() };
+    if (content !== undefined) data.content = content;
+    if (mediaUrl !== undefined) data.mediaUrl = mediaUrl;
+
     const updated = await prisma.post.update({
-      where: { id: params.id },
+      where: { id },
       data,
       include: {
         author: { select: { id: true, username: true, displayName: true, avatar: true } },

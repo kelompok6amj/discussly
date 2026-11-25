@@ -4,12 +4,13 @@ import { getCurrentUser } from '@/lib/auth';
 import { assertSameOrigin, safeErrorMessage } from '@/lib/security';
 import { isValidUrl, sanitizeBio, sanitizeDisplayName, trimString } from '@/lib/validate';
 
-export async function POST(req: NextRequest, { params }: { params: { username: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ username: string }> }) {
+  const { username } = await params;
   const originErr = assertSameOrigin(req);
   if (originErr) return originErr;
 
   const currentUser = await getCurrentUser();
-  if (!currentUser || currentUser.username !== params.username.toLowerCase()) {
+  if (!currentUser || currentUser.username !== username.toLowerCase()) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

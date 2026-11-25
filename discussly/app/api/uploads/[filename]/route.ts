@@ -5,8 +5,9 @@ import path from 'path';
 const UPLOAD_DIR = process.env.UPLOAD_DIR || '/opt/discussly/uploads';
 const TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
-export async function GET(_req: NextRequest, { params }: { params: { filename: string } }) {
-  const safeFilename = path.basename(params.filename);
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ filename: string }> }) {
+  const { filename } = await params;
+  const safeFilename = path.basename(filename);
   const ext = path.extname(safeFilename).toLowerCase();
   const contentType = TYPES[ext];
   if (!contentType || !/^[a-zA-Z0-9._-]+$/.test(safeFilename)) {

@@ -5,7 +5,8 @@ import { cacheDel } from '@/lib/cache';
 import { assertSameOrigin, getClientIp, rateLimit, rateLimitResponse, safeErrorMessage } from '@/lib/security';
 import { sanitizePostContent } from '@/lib/validate';
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const originErr = assertSameOrigin(req);
   if (originErr) return originErr;
 
@@ -22,11 +23,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       return NextResponse.json({ error: 'Reply content is required' }, { status: 400 });
     }
 
-    const parent = await prisma.post.findUnique({ where: { id: params.id }, select: { id: true, authorId: true } });
+    const parent = await prisma.post.findUnique({ where: { id: id }, select: { id: true, authorId: true } });
     if (!parent) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
 
     const reply = await prisma.post.create({
-      data: { content, authorId: user.id, parentPostId: params.id },
+      data: { content, authorId: user.id, parentPostId: id },
       include: {
         author: { select: { id: true, username: true, displayName: true, avatar: true } },
         _count: { select: { likes: true, replies: true, reposts: true } },
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     if (parent.authorId !== user.id) {
       await prisma.notification.create({
-        data: { userId: parent.authorId, actorId: user.id, type: 'REPLY', postId: params.id },
+        data: { userId: parent.authorId, actorId: user.id, type: 'REPLY', postId: id },
       }).catch(() => {});
     }
 

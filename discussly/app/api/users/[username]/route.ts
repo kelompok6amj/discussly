@@ -3,10 +3,11 @@ import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { safeErrorMessage } from '@/lib/security';
 
-export async function GET(_req: NextRequest, { params }: { params: { username: string } }) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ username: string }> }) {
   try {
+    const { username } = await params;
     const currentUser = await getCurrentUser();
-    const uname = params.username.toLowerCase();
+    const uname = username.toLowerCase();
 
     const user = await prisma.user.findUnique({
       where: { username: uname },

@@ -20,7 +20,7 @@
 | Phase | Status | Notes | Evidence |
 |---|---|---|---|
 | 0 Discovery & Baseline | DONE (initial) | Repo mapped, branch created, VPS read-only baseline/configs captured, Phase 0 docs created; some evidence needs clean recapture due pty artifacts | `docs/v2/BASELINE.md`, `docs/v2/DISCOVERY.md`, `docs/v2/GAP_ANALYSIS.md`, `docs/v2/evidence/` |
-| 1 Application overhaul | PENDING |  |  |
+| 1 Application overhaul | IN PROGRESS | Next 15.5.29 upgrade, async cookies/route params fixes, TS build gate restored, post edit sets editedAt, API hardening from prior commit verified building | build pass (`npm run build`), `tsc --noEmit` clean |
 | 2 Design system/UI/UX | PENDING |  |  |
 | 3 Infrastructure overhaul | PENDING |  |  |
 | 4 Infrastructure Command Center | PENDING | Flagship P1 after critical foundations |  |

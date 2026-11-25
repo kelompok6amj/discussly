@@ -33,7 +33,8 @@ export async function createSession(userId: string): Promise<string> {
     },
   });
 
-  cookies().set(SESSION_COOKIE_NAME, token, {
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: sessionCookieSecure(),
     sameSite: 'lax',
@@ -45,7 +46,7 @@ export async function createSession(userId: string): Promise<string> {
 }
 
 export async function getCurrentUser() {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
@@ -85,7 +86,7 @@ export async function getCurrentUser() {
 }
 
 export async function destroySession(): Promise<void> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (token) {
     await prisma.session.delete({ where: { token } }).catch(() => {});

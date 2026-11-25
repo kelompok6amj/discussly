@@ -3,7 +3,8 @@ import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { assertSameOrigin, getClientIp, rateLimit, rateLimitResponse, safeErrorMessage } from '@/lib/security';
 
-export async function POST(req: NextRequest, { params }: { params: { username: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ username: string }> }) {
+  const { username } = await params;
   const originErr = assertSameOrigin(req);
   if (originErr) return originErr;
   const currentUser = await getCurrentUser();
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest, { params }: { params: { username: s
   if (!rl.ok) return rateLimitResponse(rl.resetAt);
 
   try {
-    const target = await prisma.user.findUnique({ where: { username: params.username.toLowerCase() }, select: { id: true, isSuspended: true } });
+    const target = await prisma.user.findUnique({ where: { username: username.toLowerCase() }, select: { id: true, isSuspended: true } });
     if (!target || target.isSuspended) return NextResponse.json({ error: 'User not found' }, { status: 404 });
     if (target.id === currentUser.id) return NextResponse.json({ error: 'Cannot follow yourself' }, { status: 400 });
 
