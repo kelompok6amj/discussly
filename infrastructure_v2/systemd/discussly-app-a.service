@@ -1,0 +1,23 @@
+[Unit]
+Description=Discussly Forum Application - Instance A
+After=network.target postgresql.service memcached.service
+Wants=postgresql.service memcached.service
+
+[Service]
+Type=simple
+User=discussly
+Group=discussly
+WorkingDirectory=/opt/discussly/app
+EnvironmentFile=/etc/discussly/discussly-app.env
+Environment=PORT=3101
+Environment=INSTANCE_NAME=discussly-app-a
+ExecStart=/usr/bin/npx next start -p 3101 -H 127.0.0.1
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
