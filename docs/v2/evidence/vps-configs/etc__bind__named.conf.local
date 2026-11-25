@@ -1,0 +1,22 @@
+zone "discussly.test" {
+
+    type master;
+
+    file "/etc/bind/zones/db.discussly.test";
+
+    allow-transfer { none; };
+
+};
+
+
+
+zone "threadly.test" {
+
+    type master;
+
+    file "/etc/bind/zones/db.threadly.test";
+
+    allow-transfer { none; };
+
+};
+

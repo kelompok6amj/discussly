@@ -1,24 +1,30 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
+import { assertSameOrigin, safeErrorMessage } from '@/lib/security';
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const originErr = assertSameOrigin(req);
+  if (originErr) return originErr;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const existing = await prisma.bookmark.findUnique({
-    where: {
-      userId_postId: { userId: user.id, postId: params.id },
-    },
-  });
+  try {
+    const post = await prisma.post.findUnique({ where: { id: params.id }, select: { id: true } });
+    if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
 
-  if (existing) {
-    await prisma.bookmark.delete({ where: { id: existing.id } });
-    return NextResponse.json({ bookmarked: false });
-  } else {
-    await prisma.bookmark.create({
-      data: { userId: user.id, postId: params.id },
+    const existing = await prisma.bookmark.findUnique({
+      where: { userId_postId: { userId: user.id, postId: params.id } },
     });
-    return NextResponse.json({ bookmarked: true });
+
+    if (existing) {
+      await prisma.bookmark.delete({ where: { id: existing.id } });
+      return NextResponse.json({ bookmarked: false }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    await prisma.bookmark.create({ data: { userId: user.id, postId: params.id } });
+    return NextResponse.json({ bookmarked: true }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (err: unknown) {
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

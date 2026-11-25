@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Shield, Trash2, Ban, CheckCircle, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { Shield, Trash2, Ban, CheckCircle, Loader2, Activity } from 'lucide-react';
 
 export default function AdminPage() {
   const [users, setUsers] = useState<any[]>([]);
@@ -59,9 +60,14 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen p-4">
-      <div className="flex items-center gap-2 mb-6">
-        <Shield size={20} className="text-text-primary" />
-        <h1 className="font-bold text-lg text-text-primary">Admin Moderation Dashboard</h1>
+      <div className="flex items-center justify-between gap-3 mb-6">
+        <div className="flex items-center gap-2">
+          <Shield size={20} className="text-text-primary" />
+          <h1 className="font-bold text-lg text-text-primary">Admin Moderation Dashboard</h1>
+        </div>
+        <Link href="/admin/infrastructure" className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-hover transition-colors">
+          <Activity size={14} /> Infrastructure
+        </Link>
       </div>
 
       {/* Reports section */}
