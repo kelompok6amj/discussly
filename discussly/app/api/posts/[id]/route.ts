@@ -61,13 +61,20 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const post = await prisma.post.findUnique({ where: { id: id }, select: { id: true, authorId: true } });
+    const post = await prisma.post.findUnique({ where: { id }, select: { id: true, authorId: true } });
     if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     if (post.authorId !== user.id && user.role !== 'admin') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    await prisma.post.delete({ where: { id: id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.post.delete({ where: { id } });
+      if (user.role === 'admin' && post.authorId !== user.id) {
+        await tx.moderationAction.create({
+          data: { actorId: user.id, action: 'POST_DELETE', targetType: 'POST', targetId: id, details: JSON.stringify({ authorId: post.authorId }) },
+        });
+      }
+    });
     await cacheDel('public_feed_v2');
     await cacheDel('public_feed');
     return NextResponse.json({ success: true }, { headers: { 'Cache-Control': 'no-store' } });

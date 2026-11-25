@@ -51,10 +51,22 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Cannot suspend an admin account' }, { status: 400 });
     }
 
-    const updated = await prisma.user.update({
-      where: { id: userId },
-      data: { isSuspended },
-      select: { id: true, username: true, displayName: true, email: true, role: true, isSuspended: true, createdAt: true },
+    const updated = await prisma.$transaction(async (tx) => {
+      const u = await tx.user.update({
+        where: { id: userId },
+        data: { isSuspended },
+        select: { id: true, username: true, displayName: true, email: true, role: true, isSuspended: true, createdAt: true },
+      });
+      await tx.moderationAction.create({
+        data: {
+          actorId: user.id,
+          action: isSuspended ? 'USER_SUSPEND' : 'USER_UNSUSPEND',
+          targetType: 'USER',
+          targetId: userId,
+          details: JSON.stringify({ username: u.username }),
+        },
+      });
+      return u;
     });
 
     return NextResponse.json({ user: updated }, { headers: { 'Cache-Control': 'no-store' } });

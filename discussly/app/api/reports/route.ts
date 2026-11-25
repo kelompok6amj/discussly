@@ -65,9 +65,21 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
 
-    const updated = await prisma.report.update({
-      where: { id: reportId },
-      data: { status },
+    const updated = await prisma.$transaction(async (tx) => {
+      const report = await tx.report.update({
+        where: { id: reportId },
+        data: { status },
+      });
+      await tx.moderationAction.create({
+        data: {
+          actorId: user.id,
+          action: `REPORT_${status}`,
+          targetType: report.postId ? 'POST_REPORT' : 'USER_REPORT',
+          targetId: reportId,
+          details: JSON.stringify({ reportId, status, postId: report.postId, reportedUserId: report.reportedUserId }),
+        },
+      });
+      return report;
     });
 
     return NextResponse.json({ report: updated }, { headers: { 'Cache-Control': 'no-store' } });
