@@ -1,0 +1,21 @@
+[Unit]
+Description=Discussly Forum Application - Instance A
+After=network.target postgresql.service memcached.service
+
+[Service]
+Type=simple
+User=discussly
+Group=discussly
+WorkingDirectory=/opt/discussly/app
+Environment=NODE_ENV=production
+Environment=PORT=3101
+Environment=INSTANCE_NAME=discussly-app-a
+Environment=DATABASE_URL="postgresql://discussly_app:Discussly_Secure_DbPass_2026!@127.0.0.1:5432/discussly?schema=public"
+Environment=MEMCACHED_SERVERS="127.0.0.1:11211"
+Environment=UPLOAD_DIR="/opt/discussly/uploads"
+ExecStart=/usr/bin/npx next start -p 3101 -H 127.0.0.1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
