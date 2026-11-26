@@ -1,0 +1,111 @@
+List of databases
+
+
+         Name          |     Owner     | Encoding | Locale Provider |   Collate   |    Ctype    | ICU Locale | ICU Rules |        Access privileges        
+
+
+-----------------------+---------------+----------+-----------------+-------------+-------------+------------+-----------+---------------------------------
+
+
+ discussly             | discussly_app | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |           | =Tc/discussly_app              +
+
+
+                       |               |          |                 |             |             |            |           | discussly_app=CTc/discussly_app
+
+
+ postgres              | postgres      | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |           | 
+
+
+ template0             | postgres      | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |           | =c/postgres                    +
+
+
+                       |               |          |                 |             |             |            |           | postgres=CTc/postgres
+
+
+ template1             | postgres      | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |           | =c/postgres                    +
+
+
+                       |               |          |                 |             |             |            |           | postgres=CTc/postgres
+
+
+ threadly              | threadly_app  | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |           | =Tc/threadly_app               +
+
+
+                       |               |          |                 |             |             |            |           | threadly_app=CTc/threadly_app
+
+
+ threadly_restore_test | threadly_app  | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |           | 
+
+
+(6 rows)
+
+
+
+
+
+===
+
+
+               List of relations
+
+
+ Schema |     Name     | Type  |     Owner     
+
+
+--------+--------------+-------+---------------
+
+
+ public | Block        | table | discussly_app
+
+
+ public | Bookmark     | table | discussly_app
+
+
+ public | Follow       | table | discussly_app
+
+
+ public | Like         | table | discussly_app
+
+
+ public | Notification | table | discussly_app
+
+
+ public | Post         | table | discussly_app
+
+
+ public | Report       | table | discussly_app
+
+
+ public | Repost       | table | discussly_app
+
+
+ public | Session      | table | discussly_app
+
+
+ public | User         | table | discussly_app
+
+
+(10 rows)
+
+
+
+
+
+===
+
+
+ count 
+
+
+-------
+
+
+     6
+
+
+(1 row)
+
+
+
+
+

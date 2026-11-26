@@ -1,0 +1,6 @@
+# /etc/netdata/netdata.conf hardening snippet
+[web]
+    bind to = 127.0.0.1 ::1
+    allow connections from = localhost 127.0.0.1 ::1
+    allow dashboard from = localhost 127.0.0.1 ::1
+    mode = static-threaded

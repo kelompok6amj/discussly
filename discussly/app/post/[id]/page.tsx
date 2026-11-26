@@ -1,8 +1,8 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import PostCard from '@/components/PostCard';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, Send } from 'lucide-react';
 import Link from 'next/link';
 
 export default function PostDetailPage() {
@@ -12,111 +12,76 @@ export default function PostDetailPage() {
   const [replyText, setReplyText] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const fetchPost = async () => {
-    setLoading(true);
+  const fetchPost = useCallback(async () => {
     try {
-      const res = await fetch(`/api/posts/${id}`);
+      const res = await fetch(`/api/posts/${id}`, { cache: 'no-store' });
       const data = await res.json();
       if (res.ok) setPost(data.post);
-    } catch {} finally {
-      setLoading(false);
-    }
-  };
+      else setError(data.error || 'Post not found');
+    } catch { setError('Failed to load post'); }
+    finally { setLoading(false); }
+  }, [id]);
 
   useEffect(() => {
-    fetch('/api/auth/me')
-      .then(r => r.json())
-      .then(d => { if (d.user) setCurrentUser(d.user); })
-      .catch(() => {});
+    fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json()).then(d => setCurrentUser(d.user || null)).catch(() => {});
     fetchPost();
-  }, [id]);
+  }, [id, fetchPost]);
 
   const handleReplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!replyText.trim()) return;
-    setSubmitting(true);
-
+    setSubmitting(true); setError('');
     try {
-      const res = await fetch(`/api/posts/${id}/reply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: replyText }),
-      });
-      if (res.ok) {
-        setReplyText('');
-        fetchPost();
-      }
-    } catch {} finally {
-      setSubmitting(false);
-    }
+      const res = await fetch(`/api/posts/${id}/reply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: replyText }) });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || 'Failed to reply');
+      setReplyText('');
+      fetchPost();
+    } catch (e: any) { setError(e.message || 'Failed to reply'); }
+    finally { setSubmitting(false); }
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center py-20 text-text-muted">
-        <Loader2 size={24} className="animate-spin" />
-      </div>
-    );
-  }
-
-  if (!post) {
-    return (
-      <div className="text-center py-20 text-text-muted text-sm">
-        Thread not found.
-      </div>
-    );
-  }
+  if (loading) return <div className="flex justify-center py-20 text-text-muted"><Loader2 size={24} className="animate-spin" /></div>;
+  if (!post) return <div className="px-6 py-20 text-center"><div className="text-sm font-semibold text-text-primary">Thread not found</div><p className="text-sm text-text-muted mt-2">{error || 'This post may have been removed.'}</p><Link href="/" className="btn btn-secondary mt-4">Back home</Link></div>;
 
   return (
     <div className="min-h-screen">
-      <div className="sticky top-0 z-20 bg-surface/90 backdrop-blur-md border-b border-border flex items-center px-4 h-12 gap-4">
-        <Link href="/" className="p-1 rounded-full text-text-primary hover:bg-hover">
-          <ArrowLeft size={18} />
-        </Link>
-        <h1 className="font-bold text-sm text-text-primary">Thread</h1>
+      <div className="sticky top-0 z-20 bg-surface/85 backdrop-blur-xl border-b border-border/80 flex items-center px-4 sm:px-5 h-14 gap-3">
+        <Link href="/" className="p-2 -ml-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-hover"><ArrowLeft size={18} /></Link>
+        <div>
+          <h1 className="font-semibold text-sm text-text-primary">Thread</h1>
+          <p className="text-xs text-text-muted">{post._count?.replies || 0} replies</p>
+        </div>
       </div>
 
-      {/* Main Post */}
       <PostCard post={post} currentUser={currentUser} onAction={fetchPost} />
 
-      {/* Reply input */}
-      {currentUser && (
-        <form onSubmit={handleReplySubmit} className="p-4 border-b border-border bg-surface flex gap-3">
-          <div className="w-8 h-8 rounded-full bg-surface-muted border border-border flex items-center justify-center font-bold text-xs text-text-primary shrink-0">
-            @
-          </div>
-          <div className="flex-1 flex flex-col gap-2">
-            <textarea
-              placeholder={`Reply to @${post.author?.username}...`}
-              rows={2}
-              maxLength={500}
-              value={replyText}
-              onChange={(e) => setReplyText(e.target.value)}
-              className="w-full bg-transparent text-sm text-text-primary placeholder:text-text-muted outline-none resize-none"
-            />
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={submitting || !replyText.trim()}
-                className="px-4 py-1.5 rounded-full text-xs font-semibold bg-btn-primary text-btn-primary-text hover:opacity-90 disabled:opacity-40"
-              >
-                {submitting ? 'Replying...' : 'Reply'}
-              </button>
+      {currentUser ? (
+        <form onSubmit={handleReplySubmit} className="p-4 sm:p-5 border-b border-border/80 bg-surface/20 space-y-3">
+          {error && <div className="text-sm text-danger bg-danger-soft px-3 py-2 rounded-xl">{error}</div>}
+          <div className="flex gap-3">
+            <div className="h-9 w-9 rounded-full bg-surface-muted border border-border overflow-hidden flex items-center justify-center text-xs font-semibold shrink-0">
+              {currentUser.avatar ? <img src={currentUser.avatar} alt="" className="w-full h-full object-cover" /> : currentUser.username?.slice(0,2).toUpperCase()}
+            </div>
+            <div className="flex-1">
+              <textarea placeholder={`Reply to @${post.author?.username}...`} rows={3} maxLength={500} value={replyText} onChange={(e) => setReplyText(e.target.value)}
+                className="w-full bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none resize-none" />
+              <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                <span className="text-xs text-text-muted">{500 - replyText.length}</span>
+                <button type="submit" disabled={submitting || !replyText.trim()} className="btn btn-primary px-4 py-2"><Send size={14} />{submitting ? 'Replying...' : 'Reply'}</button>
+              </div>
             </div>
           </div>
         </form>
+      ) : (
+        <div className="p-4 border-b border-border/80 text-sm text-text-muted"> <Link href="/login" className="text-accent-text font-medium hover:underline">Log in</Link> to reply.</div>
       )}
 
-      {/* Replies list */}
-      <div className="divide-y divide-border">
-        {post.replies?.map((reply: any) => (
-          <PostCard key={reply.id} post={reply} currentUser={currentUser} onAction={fetchPost} />
-        ))}
-        {(!post.replies || post.replies.length === 0) && (
-          <div className="text-center py-12 text-xs text-text-muted">
-            No replies yet. Start the conversation!
-          </div>
+      <div>
+        {post.replies?.length > 0 ? post.replies.map((reply: any) => <PostCard key={reply.id} post={reply} currentUser={currentUser} onAction={fetchPost} />) : (
+          <div className="px-6 py-14 text-center text-sm text-text-muted">No replies yet. Start the conversation.</div>
         )}
       </div>
     </div>

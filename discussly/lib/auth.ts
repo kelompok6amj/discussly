@@ -3,8 +3,14 @@ import crypto from 'crypto';
 import { prisma } from './db';
 import { cookies } from 'next/headers';
 
-const SESSION_COOKIE_NAME = 'discussly_session';
-const SESSION_EXPIRY_DAYS = 14;
+export const SESSION_COOKIE_NAME = 'discussly_session';
+const SESSION_EXPIRY_DAYS = Math.max(1, Number(process.env.SESSION_MAX_AGE_DAYS || 14));
+
+function sessionCookieSecure() {
+  if (process.env.SESSION_COOKIE_SECURE === 'true') return true;
+  if (process.env.SESSION_COOKIE_SECURE === 'false') return false;
+  return process.env.NODE_ENV === 'production';
+}
 
 export async function hashPassword(plain: string): Promise<string> {
   return bcrypt.hash(plain, 10);
@@ -27,9 +33,10 @@ export async function createSession(userId: string): Promise<string> {
     },
   });
 
-  cookies().set(SESSION_COOKIE_NAME, token, {
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    secure: false,
+    secure: sessionCookieSecure(),
     sameSite: 'lax',
     path: '/',
     expires: expiresAt,
@@ -39,7 +46,7 @@ export async function createSession(userId: string): Promise<string> {
 }
 
 export async function getCurrentUser() {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
@@ -55,6 +62,7 @@ export async function getCurrentUser() {
             displayName: true,
             bio: true,
             avatar: true,
+            banner: true,
             website: true,
             role: true,
             isSuspended: true,
@@ -79,7 +87,7 @@ export async function getCurrentUser() {
 }
 
 export async function destroySession(): Promise<void> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (token) {
     await prisma.session.delete({ where: { token } }).catch(() => {});

@@ -1,0 +1,666 @@
+hostname; whoami; date -Is
+a1-6
+
+a1-6
+
+2026-11-25T15:17:19+00:00
+
+
+
+====
+
+cat /etc/os-release | head -n 6
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+
+NAME="Ubuntu"
+
+VERSION_ID="24.04"
+
+VERSION="24.04.5 LTS (Noble Numbat)"
+
+VERSION_CODENAME=noble
+
+ID=ubuntu
+
+
+
+====
+
+nproc; free -h; swapon --show; df -h
+2
+
+               total        used        free      shared  buff/cache   available
+
+Mem:           7.8Gi       1.1Gi       3.9Gi        50Mi       3.1Gi       6.6Gi
+
+Swap:          4.0Gi        12Ki       4.0Gi
+
+NAME      TYPE SIZE USED PRIO
+
+/swap.img file   4G  12K   -2
+
+Filesystem      Size  Used Avail Use% Mounted on
+
+tmpfs           795M  1.3M  793M   1% /run
+
+/dev/sda2        40G  9.5G   28G  26% /
+
+tmpfs           3.9G  1.3M  3.9G   1% /dev/shm
+
+tmpfs           5.0M     0  5.0M   0% /run/lock
+
+tmpfs           795M   12K  795M   1% /run/user/1000
+
+
+
+====
+
+ip -br addr; ip route | head -n 5
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+
+ens160           UP             10.33.109.75/24 fe80::250:56ff:fe9a:4575/64 
+
+tailscale0       UNKNOWN        100.104.162.20/32 fd7a:115c:a1e0::b339:a215/128 fe80::5807:a6a7:139a:8682/64 
+
+default via 10.33.109.254 dev ens160 proto static 
+
+10.33.109.0/24 dev ens160 proto kernel scope link src 10.33.109.75 
+
+
+
+====
+
+echo '<REDACTED>' | sudo -S ss -lntp | head -n 80
+[sudo] password for a1-6: State  Recv-Q Send-Q                          Local Address:Port  Peer Address:PortProcess                                                                                                                                   
+
+LISTEN 0      4096                               127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=827,fd=17))                                                                                                
+
+LISTEN 0      4096                                  0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=1173,fd=3),("systemd",pid=1,fd=149))                                                                                  
+
+LISTEN 0      4096                                  0.0.0.0:80         0.0.0.0:*    users:(("haproxy",pid=52692,fd=9))                                                                                                       
+
+LISTEN 0      4096                                  0.0.0.0:443        0.0.0.0:*    users:(("haproxy",pid=52692,fd=10))                                                                                                      
+
+LISTEN 0      10                                  127.0.0.1:53         0.0.0.0:*    users:(("named",pid=51528,fd=31))                                                                                                        
+
+LISTEN 0      10                                  127.0.0.1:53         0.0.0.0:*    users:(("named",pid=51528,fd=30))                                                                                                        
+
+LISTEN 0      4096                            127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=827,fd=15))                                                                                                
+
+LISTEN 0      5                                   127.0.0.1:953        0.0.0.0:*    users:(("named",pid=51528,fd=46))                                                                                                        
+
+LISTEN 0      5                                   127.0.0.1:953        0.0.0.0:*    users:(("named",pid=51528,fd=47))                                                                                                        
+
+LISTEN 0      10                               10.33.109.75:53         0.0.0.0:*    users:(("named",pid=51528,fd=37))                                                                                                        
+
+LISTEN 0      10                               10.33.109.75:53         0.0.0.0:*    users:(("named",pid=51528,fd=36))                                                                                                        
+
+LISTEN 0      200                                 127.0.0.1:5432       0.0.0.0:*    users:(("postgres",pid=39166,fd=6))                                                                                                      
+
+LISTEN 0      1024                                127.0.0.1:6081       0.0.0.0:*    users:(("cache-main",pid=52400,fd=3),("varnishd",pid=52261,fd=3))                                                                        
+
+LISTEN 0      10                                  127.0.0.1:6082       0.0.0.0:*    users:(("varnishd",pid=52261,fd=6))                                                                                                      
+
+LISTEN 0      1024                                127.0.0.1:11211      0.0.0.0:*    users:(("memcached",pid=39590,fd=26))                                                                                                    
+
+LISTEN 0      4096                100.104.162.20%tailscale0:51612      0.0.0.0:*    users:(("tailscaled",pid=62852,fd=23))                                                                                                   
+
+LISTEN 0      511                                 127.0.0.1:3101       0.0.0.0:*    users:(("next-server (v1",pid=52329,fd=18))                                                                                              
+
+LISTEN 0      511                                 127.0.0.1:3102       0.0.0.0:*    users:(("next-server (v1",pid=52330,fd=18))                                                                                              
+
+LISTEN 0      4096                                127.0.0.1:8080       0.0.0.0:*    users:(("haproxy",pid=52692,fd=11))                                                                                                      
+
+LISTEN 0      511                                 127.0.0.1:8081       0.0.0.0:*    users:(("apache2",pid=52267,fd=4),("apache2",pid=52266,fd=4),("apache2",pid=52243,fd=4))                                                 
+
+LISTEN 0      511                                 127.0.0.1:8082       0.0.0.0:*    users:(("apache2",pid=52267,fd=5),("apache2",pid=52266,fd=5),("apache2",pid=52243,fd=5))                                                 
+
+LISTEN 0      4096                                127.0.0.1:8125       0.0.0.0:*    users:(("apps.plugin",pid=38366,fd=46),("python.d.plugin",pid=38362,fd=46),("nfacct.plugin",pid=38357,fd=46),("netdata",pid=38088,fd=46))
+
+LISTEN 0      4096                                127.0.0.1:19999      0.0.0.0:*    users:(("netdata",pid=38088,fd=6))                                                                                                       
+
+LISTEN 0      4096                                     [::]:22            [::]:*    users:(("sshd",pid=1173,fd=4),("systemd",pid=1,fd=150))                                                                                  
+
+LISTEN 0      4096                                     [::]:80            [::]:*    users:(("haproxy",pid=52692,fd=12))                                                                                                      
+
+LISTEN 0      4096                                     [::]:443           [::]:*    users:(("haproxy",pid=52692,fd=13))                                                                                                      
+
+LISTEN 0      10                [fd7a:115c:a1e0::b339:a215]:53            [::]:*    users:(("named",pid=51528,fd=56))                                                                                                        
+
+LISTEN 0      10                [fd7a:115c:a1e0::b339:a215]:53            [::]:*    users:(("named",pid=51528,fd=57))                                                                                                        
+
+LISTEN 0      10     [fe80::5807:a6a7:139a:8682]%tailscale0:53            [::]:*    users:(("named",pid=51528,fd=53))                                                                                                        
+
+LISTEN 0      10     [fe80::5807:a6a7:139a:8682]%tailscale0:53            [::]:*    users:(("named",pid=51528,fd=52))                                                                                                        
+
+LISTEN 0      10                                      [::1]:53            [::]:*    users:(("named",pid=51528,fd=40))                                                                                                        
+
+LISTEN 0      10                                      [::1]:53            [::]:*    users:(("named",pid=51528,fd=41))                                                                                                        
+
+LISTEN 0      5                                       [::1]:953           [::]:*    users:(("named",pid=51528,fd=49))                                                                                                        
+
+LISTEN 0      5                                       [::1]:953           [::]:*    users:(("named",pid=51528,fd=48))                                                                                                        
+
+LISTEN 0      10          [fe80::250:56ff:fe9a:4575]%ens160:53            [::]:*    users:(("named",pid=51528,fd=44))                                                                                                        
+
+LISTEN 0      10          [fe80::250:56ff:fe9a:4575]%ens160:53            [::]:*    users:(("named",pid=51528,fd=45))                                                                                                        
+
+LISTEN 0      4096   [fd7a:115c:a1e0::b339:a215]%tailscale0:48525         [::]:*    users:(("tailscaled",pid=62852,fd=24))                                                                                                   
+
+
+
+====
+
+echo '<REDACTED>' | sudo -S ufw status verbose
+[sudo] password for a1-6: Status: active
+
+
+Logging: on (low)
+
+
+Default: deny (incoming), allow (outgoing), disabled (routed)
+
+
+New profiles: skip
+
+
+
+
+
+To                         Action      From
+
+
+--                         ------      ----
+
+
+22/tcp                     ALLOW IN    Anywhere                   # SSH Management
+
+
+80/tcp                     ALLOW IN    Anywhere                   # HTTP Web
+
+
+443/tcp                    ALLOW IN    Anywhere                   # HTTPS Web
+
+
+53/udp                     ALLOW IN    10.33.0.0/16               # BIND9 DNS UDP
+
+
+53/tcp                     ALLOW IN    10.33.0.0/16               # BIND9 DNS TCP
+
+
+53/udp                     ALLOW IN    Anywhere                   # BIND9 DNS
+
+
+53/tcp                     ALLOW IN    Anywhere                   # BIND9 DNS
+
+
+22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH Management
+
+
+80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP Web
+
+
+443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS Web
+
+
+53/udp (v6)                ALLOW IN    Anywhere (v6)              # BIND9 DNS
+
+
+53/tcp (v6)                ALLOW IN    Anywhere (v6)              # BIND9 DNS
+
+
+
+
+
+
+
+====
+
+systemctl list-units --type=service --all --no-pager --plain | head -n 120
+UNIT                                     LOAD      ACTIVE   SUB     DESCRIPTION
+
+apache-htcacheclean.service              loaded    active   running Disk Cache Cleaning Daemon for Apache HTTP Server
+
+apache2.service                          loaded    active   running The Apache HTTP Server
+
+apparmor.service                         loaded    active   exited  Load AppArmor profiles
+
+apport-autoreport.service                loaded    inactive dead    Process error reports when automatic reporting is enabled
+
+apport.service                           loaded    active   exited  automatic crash report generation
+
+apt-daily-upgrade.service                loaded    inactive dead    Daily apt upgrade and clean activities
+
+apt-daily.service                        loaded    inactive dead    Daily apt download activities
+
+auditd.service                           not-found inactive dead    auditd.service
+
+blk-availability.service                 loaded    active   exited  Availability of block devices
+
+cloud-init-local.service                 loaded    inactive dead    Cloud-init: Local Stage (pre-network)
+
+connman.service                          not-found inactive dead    connman.service
+
+console-screen.service                   not-found inactive dead    console-screen.service
+
+console-setup.service                    loaded    active   exited  Set console font and keymap
+
+cron.service                             loaded    active   running Regular background program processing daemon
+
+dbus.service                             loaded    active   running D-Bus System Message Bus
+
+discussly-app-a.service                  loaded    active   running Discussly Forum Application - Instance A
+
+discussly-app-b.service                  loaded    active   running Discussly Forum Application - Instance B
+
+display-manager.service                  not-found inactive dead    display-manager.service
+
+dm-event.service                         loaded    inactive dead    Device-mapper event daemon
+
+dmesg.service                            loaded    inactive dead    Save initial kernel messages after boot
+
+dpkg-db-backup.service                   loaded    inactive dead    Daily dpkg database backup service
+
+e2scrub_all.service                      loaded    inactive dead    Online ext4 Metadata Check for All Filesystems
+
+e2scrub_reap.service                     loaded    inactive dead    Remove Stale Online ext4 Metadata Check Snapshots
+
+emergency.service                        loaded    inactive dead    Emergency Shell
+
+fcoe.service                             not-found inactive dead    fcoe.service
+
+finalrd.service                          loaded    active   exited  Create final runtime dir for shutdown pivot root
+
+fstrim.service                           loaded    inactive dead    Discard unused blocks on filesystems from /etc/fstab
+
+fwupd-refresh.service                    loaded    inactive dead    Refresh fwupd metadata and update motd
+
+fwupd.service                            loaded    active   running Firmware update daemon
+
+getty-static.service                     loaded    inactive dead    getty on tty2-tty6 if dbus and logind are not available
+
+getty@tty1.service                       loaded    active   running Getty on tty1
+
+grub-common.service                      loaded    inactive dead    Record successful boot for GRUB
+
+grub-initrd-fallback.service             loaded    inactive dead    GRUB failed boot detection
+
+haproxy.service                          loaded    active   running HAProxy Load Balancer
+
+httpd.service                            not-found inactive dead    httpd.service
+
+hv_kvp_daemon.service                    not-found inactive dead    hv_kvp_daemon.service
+
+initrd-cleanup.service                   loaded    inactive dead    Cleaning Up and Shutting Down Daemons
+
+initrd-parse-etc.service                 loaded    inactive dead    Mountpoints Configured in the Real Root
+
+initrd-switch-root.service               loaded    inactive dead    Switch Root
+
+initrd-udevadm-cleanup-db.service        loaded    inactive dead    Cleanup udev Database
+
+iscsi-shutdown.service                   not-found inactive dead    iscsi-shutdown.service
+
+iscsid.service                           loaded    inactive dead    iSCSI initiator daemon (iscsid)
+
+kbd.service                              not-found inactive dead    kbd.service
+
+keyboard-setup.service                   loaded    active   exited  Set the console keyboard layout
+
+kmod-static-nodes.service                loaded    active   exited  Create List of Static Device Nodes
+
+ldconfig.service                         loaded    inactive dead    Rebuild Dynamic Linker Cache
+
+logrotate.service                        loaded    inactive dead    Rotate log files
+
+lvm2-activation-early.service            not-found inactive dead    lvm2-activation-early.service
+
+lvm2-lvmpolld.service                    loaded    inactive dead    LVM2 poll daemon
+
+lvm2-monitor.service                     loaded    active   exited  Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling
+
+man-db.service                           loaded    inactive dead    Daily man-db regeneration
+
+memcached.service                        loaded    active   running memcached daemon
+
+ModemManager.service                     loaded    active   running Modem Manager
+
+modprobe@configfs.service                loaded    inactive dead    Load Kernel Module configfs
+
+modprobe@dm_mod.service                  loaded    inactive dead    Load Kernel Module dm_mod
+
+modprobe@drm.service                     loaded    inactive dead    Load Kernel Module drm
+
+modprobe@efi_pstore.service              loaded    inactive dead    Load Kernel Module efi_pstore
+
+modprobe@fuse.service                    loaded    inactive dead    Load Kernel Module fuse
+
+modprobe@loop.service                    loaded    inactive dead    Load Kernel Module loop
+
+modprobe@sd_mod.service                  loaded    inactive dead    Load Kernel Module sd_mod
+
+motd-news.service                        loaded    inactive dead    Message of the Day
+
+multipathd.service                       loaded    active   running Device-Mapper Multipath Device Controller
+
+mysqld.service                           not-found inactive dead    mysqld.service
+
+named.service                            loaded    active   running BIND Domain Name Server
+
+netdata.service                          loaded    active   running netdata - Real-time performance monitoring
+
+netplan-ovs-cleanup.service              loaded    inactive dead    OpenVSwitch configuration for cleanup
+
+networkd-dispatcher.service              loaded    inactive dead    Dispatcher daemon for systemd-networkd
+
+NetworkManager.service                   not-found inactive dead    NetworkManager.service
+
+nfs-server.service                       not-found inactive dead    nfs-server.service
+
+open-iscsi.service                       loaded    inactive dead    Login to default iSCSI targets
+
+open-vm-tools.service                    loaded    active   running Service for virtual machines hosted on VMware
+
+ovsdb-server.service                     not-found inactive dead    ovsdb-server.service
+
+plymouth-quit-wait.service               loaded    active   exited  Hold until boot process finishes up
+
+plymouth-quit.service                    loaded    active   exited  Terminate Plymouth Boot Screen
+
+plymouth-read-write.service              loaded    active   exited  Tell Plymouth To Write Out Runtime Data
+
+plymouth-start.service                   loaded    inactive dead    Show Plymouth Boot Screen
+
+plymouth-switch-root.service             loaded    inactive dead    Plymouth switch root service
+
+polkit.service                           loaded    active   running Authorization Manager
+
+pollinate.service                        loaded    inactive dead    Pollinate to seed the pseudo random number generator
+
+postfix.service                          not-found inactive dead    postfix.service
+
+postgresql.service                       loaded    active   exited  PostgreSQL RDBMS
+
+postgresql@16-main.service               loaded    active   running PostgreSQL Cluster 16-main
+
+rbdmap.service                           not-found inactive dead    rbdmap.service
+
+rc-local.service                         loaded    inactive dead    /etc/rc.local Compatibility
+
+rescue.service                           loaded    inactive dead    Rescue Shell
+
+rsyslog.service                          loaded    active   running System Logging Service
+
+secureboot-db.service                    loaded    inactive dead    Secure Boot updates for DB and DBX
+
+setvtrgb.service                         loaded    active   exited  Set console scheme
+
+snapd.apparmor.service                   loaded    active   exited  Load AppArmor profiles managed internally by snapd
+
+snapd.autoimport.service                 loaded    inactive dead    Auto import assertions from block devices
+
+snapd.core-fixup.service                 loaded    inactive dead    Automatically repair incorrect owner/permissions on core devices
+
+snapd.failure.service                    loaded    inactive dead    Failure handling of the snapd snap
+
+snapd.recovery-chooser-trigger.service   loaded    inactive dead    Wait for the Ubuntu Core chooser trigger
+
+snapd.seeded.service                     loaded    active   exited  Wait until snapd is fully seeded
+
+snapd.service                            loaded    inactive dead    Snap Daemon
+
+snapd.snap-repair.service                loaded    inactive dead    Automatically fetch and run repair assertions
+
+snapd.system-shutdown.service            loaded    inactive dead    Ubuntu core (all-snaps) system shutdown helper setup service
+
+squid.service                            not-found inactive dead    squid.service
+
+ssh.service                              loaded    active   running OpenBSD Secure Shell server
+
+ssl-cert.service                         loaded    inactive dead    Generate snakeoil SSL keypair
+
+sysstat-collect.service                  loaded    inactive dead    system activity accounting tool
+
+sysstat-summary.service                  loaded    inactive dead    Generate a daily summary of process accounting
+
+sysstat.service                          loaded    active   exited  Resets System Activity Logs
+
+systemd-ask-password-console.service     loaded    inactive dead    Dispatch Password Requests to Console
+
+systemd-ask-password-plymouth.service    loaded    inactive dead    Forward Password Requests to Plymouth
+
+systemd-ask-password-wall.service        loaded    inactive dead    Forward Password Requests to Wall
+
+systemd-battery-check.service            loaded    inactive dead    Check battery level during early boot
+
+systemd-binfmt.service                   loaded    failed   failed  Set Up Additional Binary Formats
+
+systemd-bsod.service                     loaded    inactive dead    Displays emergency message in full screen.
+
+systemd-firstboot.service                loaded    inactive dead    First Boot Wizard
+
+systemd-fsck-root.service                loaded    inactive dead    File System Check on Root Device
+
+systemd-fsckd.service                    loaded    inactive dead    File System Check Daemon to report status
+
+systemd-hibernate-resume.service         loaded    inactive dead    Resume from hibernation
+
+systemd-hibernate.service                loaded    inactive dead    System Hibernate
+
+systemd-hwdb-update.service              loaded    inactive dead    Rebuild Hardware Database
+
+systemd-hybrid-sleep.service             loaded    inactive dead    System Hybrid Suspend+Hibernate
+
+systemd-initctl.service                  loaded    inactive dead    initctl Compatibility Daemon
+
+systemd-journal-catalog-update.service   loaded    inactive dead    Rebuild Journal Catalog
+
+systemd-journal-flush.service            loaded    active   exited  Flush Journal to Persistent Storage
+
+
+
+====
+
+echo '<REDACTED>' | sudo -S find /opt /var/www /srv /home -maxdepth 3 -type d -na
+/opt/discussly
+
+/opt/discussly-deployment
+
+
+
+====
+
+echo '<REDACTED>' | sudo -S ls -la /etc/haproxy /etc/apache2/sites-enabled /etc/v
+[sudo] password for a1-6: -rw-r--r-- 1 root root 1494 Nov 25 07:24 /etc/memcached.conf
+
+
+
+/etc/apache2/sites-enabled:
+
+total 8
+
+drwxr-xr-x 2 root root 4096 Nov 25 08:32 .
+
+drwxr-xr-x 8 root root 4096 Nov 25 07:21 ..
+
+lrwxrwxrwx 1 root root   35 Nov 25 08:32 discussly-a.conf -> ../sites-available/discussly-a.conf
+
+lrwxrwxrwx 1 root root   35 Nov 25 08:32 discussly-b.conf -> ../sites-available/discussly-b.conf
+
+
+
+/etc/bind:
+
+total 60
+
+drwxr-sr-x   3 root bind 4096 Nov 25 07:22 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+-rw-r--r--   1 root root 2928 Oct 30 16:24 bind.keys
+
+-rw-r--r--   1 root root  255 Aug 21  2025 db.0
+
+-rw-r--r--   1 root root  271 Aug 18  2025 db.127
+
+-rw-r--r--   1 root root  237 Aug 18  2025 db.255
+
+-rw-r--r--   1 root root  353 Aug 18  2025 db.empty
+
+-rw-r--r--   1 root root  270 Aug 18  2025 db.local
+
+-rw-r--r--   1 root bind  458 Aug 21  2025 named.conf
+
+-rw-r--r--   1 root bind  498 Aug 18  2025 named.conf.default-zones
+
+-rw-r--r--   1 root bind  239 Nov 25 08:30 named.conf.local
+
+-rw-r--r--   1 root bind  418 Nov 25 07:22 named.conf.options
+
+-rw-r-----   1 bind bind  100 Nov 25 07:21 rndc.key
+
+drwxr-sr-x   2 root bind 4096 Nov 25 08:30 zones
+
+-rw-r--r--   1 root root 1317 Aug 18  2025 zones.rfc1918
+
+
+
+/etc/haproxy:
+
+total 16
+
+drwxr-xr-x   3 root root 4096 Nov 25 08:32 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+drwxr-xr-x   2 root root 4096 Nov 25 07:21 errors
+
+-rw-r--r--   1 root root 2260 Nov 25 08:32 haproxy.cfg
+
+
+
+/etc/netdata:
+
+total 40
+
+drwxr-xr-x   6 root root 4096 Nov 25 07:21 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+drwxr-xr-x   2 root root 4096 Apr  1  2024 charts.d
+
+-rwxr-xr-x   1 root root 8854 Apr  1  2024 edit-config
+
+drwxr-xr-x   2 root root 4096 Apr  1  2024 health.d
+
+-rw-r--r--   1 root root  488 Apr  1  2024 netdata.conf
+
+-rw-r--r--   1 root root    0 Apr  1  2024 .opt-out-from-anonymous-statistics
+
+drwxr-xr-x   2 root root 4096 Apr  1  2024 python.d
+
+drwxr-xr-x   2 root root 4096 Apr  1  2024 statsd.d
+
+
+
+/etc/varnish:
+
+total 16
+
+drwxr-xr-x   2 root root 4096 Nov 25 08:32 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+-rw-r--r--   1 root root 2385 Nov 25 08:32 default.vcl
+
+-rw-------   1 root root   37 Nov 25 07:21 secret
+
+
+
+====
+
+echo '<REDACTED>' | sudo -S crontab -l 2>&1 | head -n 40; echo '---'; ls -la /etc
+[sudo] password for a1-6: no crontab for root
+
+---
+
+-rw-r--r-- 1 root root 1136 Sep  9 06:44 /etc/crontab
+
+
+
+/etc/cron.d:
+
+total 20
+
+drwxr-xr-x   2 root root 4096 Sep  9 06:44 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+-rw-r--r--   1 root root  201 Apr  8  2024 e2scrub_all
+
+-rw-r--r--   1 root root  102 Sep  9 06:44 .placeholder
+
+-rw-r--r--   1 root root  396 Sep  9 06:44 sysstat
+
+
+
+/etc/cron.daily:
+
+total 40
+
+drwxr-xr-x   2 root root 4096 Nov 25 07:21 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+-rwxr-xr-x   1 root root  539 Mar 18  2024 apache2
+
+-rwxr-xr-x   1 root root  376 Jul 29 14:09 apport
+
+-rwxr-xr-x   1 root root 1478 Mar 22  2024 apt-compat
+
+-rwxr-xr-x   1 root root  123 Feb  5  2024 dpkg
+
+-rwxr-xr-x   1 root root  377 Sep  9 06:44 logrotate
+
+-rwxr-xr-x   1 root root 1395 Sep  9 06:44 man-db
+
+-rw-r--r--   1 root root  102 Sep  9 06:44 .placeholder
+
+-rwxr-xr-x   1 root root  518 Sep  9 06:44 sysstat
+
+
+
+/etc/cron.hourly:
+
+total 12
+
+drwxr-xr-x   2 root root 4096 Sep  9 06:44 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+-rw-r--r--   1 root root  102 Sep  9 06:44 .placeholder
+
+
+
+/etc/cron.monthly:
+
+total 12
+
+drwxr-xr-x   2 root root 4096 Sep  9 06:44 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+-rw-r--r--   1 root root  102 Sep  9 06:44 .placeholder
+
+
+
+/etc/cron.weekly:
+
+total 16
+
+drwxr-xr-x   2 root root 4096 Sep  9 06:44 .
+
+drwxr-xr-x 118 root root 4096 Nov 25 08:30 ..
+
+-rwxr-xr-x   1 root root 1055 Sep  9 06:44 man-db
+

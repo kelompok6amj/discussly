@@ -1,0 +1,88 @@
+===DIR:/opt/discussly/app
+
+/opt/discussly/app
+
+fatal: not a git repository (or any of the parent directories): .git
+
+fatal: not a git repository (or any of the parent directories): .git
+
+total 124
+
+drwxr-xr-x   9 discussly discussly  4096 Nov 25 08:30 .
+
+drwxr-x---   5 discussly discussly  4096 Nov 25 08:32 ..
+
+drwxr-xr-x  12 discussly discussly  4096 Nov 25 08:30 app
+
+drwxr-xr-x   2 discussly discussly  4096 Nov 25 08:30 components
+
+-rwxr-xr-x   1 discussly discussly   215 Nov 25 08:30 .env
+
+drwxr-xr-x   2 discussly discussly  4096 Nov 25 08:30 lib
+
+drwxr-xr-x   6 discussly discussly  4096 Nov 25 08:31 .next
+
+-rwxr-xr-x   1 discussly discussly   281 Nov 25 08:30 next.config.mjs
+
+-rwxr-xr-x   1 discussly discussly   228 Nov 25 08:30 next-env.d.ts
+
+drwxr-xr-x 100 discussly discussly  4096 Nov 25 08:30 node_modules
+
+-rwxr-xr-x   1 discussly discussly   764 Nov 25 08:30 package.json
+
+-rwxr-xr-x   1 discussly discussly 60274 Nov 25 08:30 package-lock.json
+
+-rwxr-xr-x   1 discussly discussly    81 Nov 25 08:30 postcss.config.js
+
+drwxr-xr-x   2 discussly discussly  4096 Nov 25 08:30 prisma
+
+drwxr-xr-x   2 discussly discussly  4096 Nov 25 08:30 scripts
+
+-rwxr-xr-x   1 discussly discussly   937 Nov 25 08:30 tailwind.config.js
+
+-rwxr-xr-x   1 discussly discussly   630 Nov 25 08:30 tsconfig.json
+
+===DIR:/opt/threadly/app
+
+/opt/threadly/app
+
+fatal: not a git repository (or any of the parent directories): .git
+
+fatal: not a git repository (or any of the parent directories): .git
+
+total 124
+
+drwxr-xr-x   9 threadly threadly  4096 Nov 25 07:35 .
+
+drwxr-xr-x   5 threadly threadly  4096 Nov 25 07:36 ..
+
+drwxrwxr-x  12 threadly threadly  4096 Nov 25 07:35 app
+
+drwxrwxr-x   2 threadly threadly  4096 Nov 25 07:29 components
+
+-rw-r--r--   1 threadly threadly   211 Nov 25 07:32 .env
+
+drwxrwxr-x   2 threadly threadly  4096 Nov 25 07:34 lib
+
+drwxr-xr-x   6 threadly threadly  4096 Nov 25 08:13 .next
+
+-rw-r--r--   1 threadly threadly   281 Nov 25 07:36 next.config.mjs
+
+-rw-r--r--   1 threadly threadly   228 Nov 25 07:35 next-env.d.ts
+
+drwxr-xr-x 100 threadly threadly  4096 Nov 25 07:33 node_modules
+
+-rw-r--r--   1 threadly threadly   763 Nov 25 07:32 package.json
+
+-rw-r--r--   1 threadly threadly 60272 Nov 25 07:33 package-lock.json
+
+-rw-r--r--   1 threadly threadly    81 Nov 25 07:32 postcss.config.js
+
+drwxr-xr-x   2 threadly threadly  4096 Nov 25 07:32 prisma
+
+drwxrwxr-x   2 threadly threadly  4096 Nov 25 07:31 scripts
+
+-rw-r--r--   1 threadly threadly   937 Nov 25 07:32 tailwind.config.js
+
+-rw-r--r--   1 threadly threadly   630 Nov 25 07:36 tsconfig.json
+

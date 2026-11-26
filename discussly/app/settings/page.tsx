@@ -1,61 +1,125 @@
 'use client';
-import React, { useState, useEffect } from 'react';
-import { Moon, Sun, Shield, Info } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Moon, Sun, Lock, Monitor, Shield, LogOut, Trash2, User } from 'lucide-react';
 
 export default function SettingsPage() {
   const [isDark, setIsDark] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [pwMsg, setPwMsg] = useState('');
+  const [pwErr, setPwErr] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [me, setMe] = useState<any>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setIsDark(localStorage.getItem('theme') === 'dark');
-    }
+    const dark = localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    setIsDark(dark);
+    fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json()).then(d => setMe(d.user || null)).catch(() => {});
+    loadSessions();
   }, []);
+
+  const loadSessions = async () => {
+    const r = await fetch('/api/auth/sessions', { cache: 'no-store' });
+    if (r.ok) { const d = await r.json(); setSessions(d.sessions || []); }
+  };
 
   const toggleTheme = () => {
     const next = !isDark;
     setIsDark(next);
-    if (next) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
+    document.documentElement.classList.toggle('dark', next);
+    localStorage.setItem('theme', next ? 'dark' : 'light');
+  };
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault(); setPwMsg(''); setPwErr(''); setSaving(true);
+    const r = await fetch('/api/auth/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentPassword, newPassword }) });
+    const d = await r.json().catch(() => ({}));
+    setSaving(false);
+    if (!r.ok) { setPwErr(d.error || 'Failed to change password'); return; }
+    setPwMsg('Password changed. Other sessions were signed out.');
+    setCurrentPassword(''); setNewPassword('');
+    loadSessions();
+  }
+
+  const revokeSession = async (sessionId: string) => {
+    await fetch('/api/auth/sessions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) });
+    loadSessions();
+  };
+
+  const revokeOthers = async () => {
+    await fetch('/api/auth/sessions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allExceptCurrent: true }) });
+    loadSessions();
   };
 
   return (
     <div className="min-h-screen">
-      <div className="sticky top-0 z-20 bg-surface/90 backdrop-blur-md border-b border-border flex items-center px-4 h-12">
-        <h1 className="font-bold text-sm text-text-primary">Settings</h1>
+      <div className="sticky top-0 z-20 border-b border-border/80 bg-surface/85 backdrop-blur-xl px-4 sm:px-5 py-4">
+        <h1 className="text-lg font-bold text-text-primary">Settings</h1>
+        <p className="text-sm text-text-muted">Account, appearance, and security</p>
       </div>
 
-      <div className="p-4 flex flex-col gap-4">
-        <div className="p-4 rounded-xl border border-border bg-surface flex items-center justify-between">
-          <div>
-            <div className="text-sm font-semibold text-text-primary">Appearance</div>
-            <div className="text-xs text-text-muted">Toggle between Light and Dark mode</div>
+      <div className="p-4 sm:p-5 space-y-4 max-w-3xl">
+        <section className="card p-5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary mb-1"><User size={16} />Account</div>
+          <p className="text-sm text-text-muted mb-4">Manage your profile and account preferences.</p>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between py-2 border-b border-border/60"><span className="text-text-muted">Signed in as</span><span className="font-medium text-text-primary">{me ? `@${me.username}` : '—'}</span></div>
+            <div className="flex justify-between py-2 border-b border-border/60"><span className="text-text-muted">Email</span><span className="font-medium text-text-primary">{me?.email || '—'}</span></div>
+            <div className="flex justify-between py-2"><span className="text-text-muted">Role</span><span className="font-medium text-text-primary capitalize">{me?.role || '—'}</span></div>
           </div>
-          <button
-            onClick={toggleTheme}
-            className="p-2 rounded-xl border border-border text-text-primary hover:bg-hover"
-          >
-            {isDark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-        </div>
+        </section>
 
-        <div className="p-4 rounded-xl border border-border bg-surface">
-          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary mb-1">
-            <Info size={16} /> System Information
+        <section className="card p-5">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-text-primary mb-1">{isDark ? <Moon size={16} /> : <Sun size={16} />}Appearance</div>
+              <p className="text-sm text-text-muted">Choose light or dark mode. Your preference is saved on this device.</p>
+            </div>
+            <button onClick={toggleTheme} className="btn btn-secondary px-4 py-2">
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}{isDark ? 'Light' : 'Dark'}
+            </button>
           </div>
-          <div className="text-xs text-text-muted flex flex-col gap-1 mt-2">
-            <div>Platform: <strong>Discussly v1.0.0</strong></div>
-            <div>Runtime: <strong>Ubuntu 24.04 LTS</strong></div>
-            <div>Database: <strong>PostgreSQL 16</strong></div>
-            <div>Reverse Proxy Cache: <strong>Varnish 7</strong></div>
-            <div>Application Cache: <strong>Memcached</strong></div>
-            <div>Web Server / WAF: <strong>Apache 2.4 & ModSecurity CRS</strong></div>
+        </section>
+
+        <form onSubmit={changePassword} className="card p-5 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary"><Lock size={16} />Change password</div>
+          <p className="text-sm text-text-muted">Use a strong password with at least 8 characters. Other sessions will be signed out.</p>
+          {pwErr && <div className="text-sm text-danger bg-danger-soft px-3 py-2 rounded-xl">{pwErr}</div>}
+          {pwMsg && <div className="text-sm text-success bg-success-soft px-3 py-2 rounded-xl">{pwMsg}</div>}
+          <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="Current password" className="input" autoComplete="current-password" />
+          <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New password (8+ characters)" className="input" autoComplete="new-password" />
+          <button disabled={saving} className="btn btn-primary w-fit">{saving ? 'Saving...' : 'Update password'}</button>
+        </form>
+
+        <section className="card p-5">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-text-primary"><Shield size={16} />Active sessions</div>
+              <p className="text-sm text-text-muted">Devices currently signed in to your account.</p>
+            </div>
+            {sessions.length > 1 && <button onClick={revokeOthers} className="btn btn-secondary px-3 py-2 text-xs">Sign out others</button>}
           </div>
-        </div>
+          <div className="space-y-2">
+            {sessions.length === 0 ? <div className="text-sm text-text-muted">No active sessions found.</div> : sessions.map(s => (
+              <div key={s.id} className="flex items-center justify-between gap-3 py-2 border-b border-border/60 last:border-0">
+                <div>
+                  <div className="text-sm text-text-primary font-medium">{s.current ? 'Current session' : 'Session'}</div>
+                  <div className="text-xs text-text-muted">Created {new Date(s.createdAt).toLocaleString()} · Expires {new Date(s.expiresAt).toLocaleDateString()}</div>
+                </div>
+                {!s.current && <button onClick={() => revokeSession(s.id)} className="btn btn-danger px-3 py-1.5 text-xs"><LogOut size={13} />Revoke</button>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="card p-5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary mb-1"><Monitor size={16} />Platform</div>
+          <div className="text-sm text-text-muted space-y-1 mt-3">
+            <div>Discussly <strong className="text-text-primary">v2.0.0-rc</strong></div>
+            <div className="text-xs">Built for thoughtful discussion. Infrastructure details available in Admin &gt; Infrastructure.</div>
+          </div>
+        </section>
       </div>
     </div>
   );
