@@ -20,6 +20,29 @@ run() { timeout 2s bash -lc "$1" 2>/dev/null || true; }
 
 cpu_load() { awk '{print $1,$2,$3}' /proc/loadavg 2>/dev/null || echo "0 0 0"; }
 cpu_cores() { nproc 2>/dev/null || echo 1; }
+cpu_sample_pct() {
+  python3 - <<'PY'
+import time
+def snap():
+    try:
+        with open('/proc/stat') as f:
+            for line in f:
+                if line.startswith('cpu '):
+                    p=[float(x) for x in line.split()[1:8]]
+                    idle=p[3]+(p[4] if len(p)>4 else 0)
+                    total=sum(p)
+                    return total,idle
+    except Exception:
+        return None
+a=snap(); time.sleep(0.3); b=snap()
+if not a or not b or b[0]==a[0]:
+    print('')
+else:
+    total=b[0]-a[0]; idle=b[1]-a[1]
+    pct=max(0.0,min(100.0,(total-idle)/total*100))
+    print(f"{pct:.1f}")
+PY
+}
 meminfo() { cat /proc/meminfo 2>/dev/null || true; }
 disk() { df -P / 2>/dev/null | tail -1 || true; }
 uptime_s() { cut -d. -f1 /proc/uptime 2>/dev/null || echo 0; }
@@ -152,7 +175,7 @@ print(json.dumps({'state':state,'collectedAt':now,'data':{'mode':mode,'sources':
 PY
 }
 
-LOAD=($(cpu_load)); CORES=$(cpu_cores)
+LOAD=($(cpu_load)); CORES=$(cpu_cores); CPU_PCT=$(cpu_sample_pct)
 MEM=$(meminfo)
 TOTAL_KB=$(echo "$MEM" | awk '/MemTotal/{print $2}'); AVAIL_KB=$(echo "$MEM" | awk '/MemAvailable/{print $2}')
 SWAP_T=$(echo "$MEM" | awk '/SwapTotal/{print $2}'); SWAP_F=$(echo "$MEM" | awk '/SwapFree/{print $2}')
@@ -161,11 +184,20 @@ UP=$(uptime_s)
 SERVICES=$(services_json)
 
 # host metrics
-CPU_JSON=$(python3 - "$NOW" "${LOAD[0]}" "${LOAD[1]}" "${LOAD[2]}" "$CORES" <<'PY'
+CPU_JSON=$(python3 - "$NOW" "${LOAD[0]}" "${LOAD[1]}" "${LOAD[2]}" "$CORES" "$CPU_PCT" <<'PY'
 import json,sys
-now,l1,l5,l15,cores=sys.argv[1:6]; cores=int(cores); l1=float(l1)
-usage=round(min(100,l1/cores*100),1) if cores else None
-print(json.dumps({'state':'ok','collectedAt':now,'data':{'load1':l1,'load5':float(l5),'load15':float(l15),'cores':cores,'usagePercent':usage}}))
+now,l1,l5,l15,cores,cpu_pct=sys.argv[1:7]; cores=int(cores)
+usage=None
+sampled=False
+try:
+    if cpu_pct.strip()!='':
+        usage=round(float(cpu_pct),1); sampled=True
+except Exception:
+    pass
+if usage is None:
+    try: usage=round(min(100,float(l1)/cores*100),1) if cores else None
+    except Exception: usage=None
+print(json.dumps({'state':'ok','collectedAt':now,'data':{'load1':float(l1),'load5':float(l5),'load15':float(l15),'cores':cores,'usagePercent':usage,'sampled':sampled,'method':'proc_stat_delta' if sampled else 'loadavg_estimate'}}))
 PY
 )
 MEM_JSON=$(python3 - "$NOW" "$TOTAL_KB" "$AVAIL_KB" "$SWAP_T" "$SWAP_F" <<'PY'

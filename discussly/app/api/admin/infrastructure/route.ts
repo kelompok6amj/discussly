@@ -26,11 +26,33 @@ async function run(cmd: string, args: string[], timeout = 2500): Promise<{ ok: b
 }
 async function readFileSafe(p: string) { try { return await fs.readFile(p, 'utf8'); } catch { return null; } }
 
+async function sampleCpuPercent(): Promise<number | null> {
+  try {
+    if (process.platform !== 'linux') return null;
+    const read = async () => {
+      const txt = await fs.readFile('/proc/stat', 'utf8');
+      const line = txt.split(/\r?\n/).find(l => l.startsWith('cpu '));
+      if (!line) return null;
+      const p = line.trim().split(/\s+/).slice(1).map(Number);
+      const idle = (p[3] || 0) + (p[4] || 0);
+      const total = p.reduce((a, b) => a + b, 0);
+      return { idle, total };
+    };
+    const a = await read();
+    await new Promise(r => setTimeout(r, 250));
+    const b = await read();
+    if (!a || !b || b.total === a.total) return null;
+    const pct = ((b.total - a.total - (b.idle - a.idle)) / (b.total - a.total)) * 100;
+    return Math.max(0, Math.min(100, Math.round(pct * 10) / 10));
+  } catch { return null; }
+}
+
 async function getCpu(): Promise<Metric> {
   try {
     const load = os.loadavg(); const cores = os.cpus()?.length || 0;
-    const usagePercent = cores ? Math.min(100, Math.round((load[0] / cores) * 1000) / 10) : null;
-    return ok({ load1: load[0], load5: load[1], load15: load[2], cores, usagePercent });
+    const sampled = await sampleCpuPercent();
+    const usagePercent = sampled ?? (cores ? Math.min(100, Math.round((load[0] / cores) * 1000) / 10) : null);
+    return ok({ load1: load[0], load5: load[1], load15: load[2], cores, usagePercent, sampled: sampled != null, method: sampled != null ? 'proc_stat_delta' : 'loadavg_estimate' });
   } catch { return unavailable('CPU metrics unavailable'); }
 }
 
@@ -72,6 +94,7 @@ async function getServices(): Promise<Metric> {
 }
 
 async function getHaproxy(): Promise<Metric> {
+  if (process.env.INFRA_ALLOW_LIVE_PRIVILEGED !== '1') return unavailable('HAProxy live socket collection disabled; use approved telemetry collector snapshot');
   const r = await run('bash', ['-lc', 'echo "show stat" | socat stdio /run/haproxy/admin.sock 2>/dev/null | head -n 200']);
   if (!r.ok || !r.out.trim()) return unavailable('HAProxy stats unavailable (socket permission or socat missing)');
   const lines = r.out.trim().split(/\r?\n/).filter(l => l && !l.startsWith('#'));
@@ -82,6 +105,7 @@ async function getHaproxy(): Promise<Metric> {
 }
 
 async function getVarnish(): Promise<Metric> {
+  if (process.env.INFRA_ALLOW_LIVE_PRIVILEGED !== '1') return unavailable('Varnish live collection disabled; use approved telemetry collector snapshot');
   const r = await run('bash', ['-lc', 'varnishstat -1 2>/dev/null | egrep "MAIN.cache_hit|MAIN.cache_miss|MAIN.client_req|MAIN.n_object|MAIN.uptime|MAIN.threads|SMA.s0.g_bytes|SMA.s0.g_space" | head -n 60']);
   if (!r.ok || !r.out.trim()) return unavailable('varnishstat unavailable (permission or not installed)');
   const stats: Record<string, number> = {};

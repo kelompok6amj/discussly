@@ -73,3 +73,11 @@
 - Command Center: snapshot/history file support in API, freshness/source/stale indicators, interactive topology detail panel, simple SVG trend sparklines; collector script + systemd service/timer artifacts in infrastructure_v2/.
 - Tests: +visibility unit tests (total 10 passing). Build/typecheck pass.
 - Remaining: fuller admin search/filter, dedicated followers/following pages, notification type filters/settings, comprehensive a11y audit, broader integration/E2E tests, approval-gated VPS collector install + live validation.
+
+## Final Delivery Sprint (2026-11-26)
+- CPU label fixed: UI/API/collector now report sampled CPU usage (/proc/stat delta) with explicit sampled/load-estimate fallback; no misleading CPU% label.
+- HAProxy socket hardening: live HAProxy/varnishstat collection in app gated behind INFRA_ALLOW_LIVE_PRIVILEGED=1 (default off); deployment package requires app user have no HAProxy admin socket access.
+- Validation: tsc clean, build pass, vitest 10/10 pass, app health smoke start pass (/api/health 200). Prisma schema valid. Migration SQL additive (no DROP/TRUNCATE/DELETE). Bash syntax check pass for infra scripts.
+- Security pass: no tracked secrets found; env ignored; admin routes authz checked; upload magic-byte/size/path checks confirmed; Varnish private-cache bypass rules confirmed; session cookie name matches VCL. Prior exposed creds require coordinated rotation (approval-gated).
+- Delivery: deployment package created at docs/v2/DEPLOYMENT_PACKAGE.md. VPS SSH not accessible from this environment (permission denied); isolated migration execution on VPS and live infra syntax/runtime validation remain approval-gated/remote.
+- Verdict: READY_FOR_CONTROLLED_DEPLOYMENT pending consolidated owner approval.

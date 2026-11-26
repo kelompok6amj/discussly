@@ -90,7 +90,7 @@ export default function InfrastructurePage() {
       </div>
 
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat label="CPU" value={cpu?.data?.usagePercent != null ? `${fmtNum(cpu.data.usagePercent)}%` : cpu?.data?.load1 != null ? `L ${cpu.data.load1.toFixed(2)}` : 'Unavailable'} sub={`${fmtNum(cpu?.data?.cores)} cores · load ${fmtNum(cpu?.data?.load1)}`} state={cpu?.state} />
+        <Stat label="CPU usage" value={cpu?.data?.usagePercent != null ? `${fmtNum(cpu.data.usagePercent)}%` : cpu?.data?.load1 != null ? `L ${cpu.data.load1.toFixed(2)}` : 'Unavailable'} sub={`${fmtNum(cpu?.data?.cores)} cores · load ${fmtNum(cpu?.data?.load1)} · ${cpu?.data?.sampled ? 'sampled' : 'load est.'}`} state={cpu?.state} />
         <Stat label="Memory" value={mem?.data?.usedPercent != null ? `${fmtNum(mem.data.usedPercent)}%` : 'Unavailable'} sub={mem?.data?.total ? `${fmtBytes(mem.data.used)} / ${fmtBytes(mem.data.total)}` : undefined} state={mem?.state} />
         <Stat label="Disk /" value={disk?.data?.usedPercent != null ? `${fmtNum(disk.data.usedPercent)}%` : 'Unavailable'} sub={disk?.data?.totalBytes ? `${fmtBytes(disk.data.usedBytes)} / ${fmtBytes(disk.data.totalBytes)}` : undefined} state={disk?.state} />
         <Stat label="Uptime" value={uptime?.data?.seconds != null ? `${Math.floor(uptime.data.seconds/3600)}h ${Math.floor((uptime.data.seconds%3600)/60)}m` : 'Unavailable'} sub="Host uptime" state={uptime?.state} />
@@ -127,7 +127,7 @@ export default function InfrastructurePage() {
 
         <Card title="Recent Trends" right={<span className="text-[11px] text-[var(--text-secondary)]">{history.length} samples</span>}>
           <div className="space-y-3">
-            <div><div className="text-xs text-[var(--text-secondary)] mb-1">CPU %</div><Spark values={histCpu} color="#60a5fa" /></div>
+            <div><div className="text-xs text-[var(--text-secondary)] mb-1">CPU usage %</div><Spark values={histCpu} color="#60a5fa" /></div>
             <div><div className="text-xs text-[var(--text-secondary)] mb-1">Memory %</div><Spark values={histMem} color="#a78bfa" /></div>
             <div><div className="text-xs text-[var(--text-secondary)] mb-1">Varnish hit %</div><Spark values={histVar} color="#34d399" /></div>
           </div>
