@@ -14,6 +14,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const post = await prisma.post.findUnique({ where: { id }, select: { id: true, authorId: true } });
     if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    const blocked = await prisma.block.findFirst({ where: { OR: [{ blockerId: user.id, blockedId: post.authorId }, { blockerId: post.authorId, blockedId: user.id }] }, select: { id: true } });
+    if (blocked) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const existing = await prisma.repost.findUnique({
       where: { userId_postId: { userId: user.id, postId: id } },

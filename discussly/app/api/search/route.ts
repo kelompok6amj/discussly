@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { getClientIp, rateLimit, rateLimitResponse, safeErrorMessage } from '@/lib/security';
+import { getBlockedUserIds } from '@/lib/visibility';
 
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
@@ -15,25 +16,28 @@ export async function GET(req: NextRequest) {
     const cursor = searchParams.get('cursor') || undefined;
     const limit = Math.min(30, Math.max(1, Number(searchParams.get('limit') || 20)));
     const currentUser = await getCurrentUser();
+    const blockedIds = await getBlockedUserIds(currentUser?.id);
+    const blockedAuthorFilter = blockedIds.length ? { id: { notIn: blockedIds } } : {};
 
     if (!q) {
       // trending / suggestions when empty query
       const [trending, recentUsers] = await Promise.all([
         prisma.post.findMany({
-          where: { parentPostId: null, author: { isSuspended: false } },
-          orderBy: [{ likes: { _count: 'desc' } }, { replies: { _count: 'desc' } }, { createdAt: 'desc' }],
+          where: { parentPostId: null, author: { isSuspended: false, ...blockedAuthorFilter } },
+          orderBy: [{ createdAt: 'desc' }, { likes: { _count: 'desc' } }, { replies: { _count: 'desc' } }],
           take: 10,
           include: {
-            author: { select: { id: true, username: true, displayName: true, avatar: true } },
+            author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } },
+            quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } } } },
             _count: { select: { likes: true, replies: true, reposts: true } },
             ...(currentUser ? { likes: { where: { userId: currentUser.id }, select: { id: true } }, reposts: { where: { userId: currentUser.id }, select: { id: true } }, bookmarks: { where: { userId: currentUser.id }, select: { id: true } } } : {}),
           },
         }),
-        prisma.user.findMany({ where: { isSuspended: false }, orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, username: true, displayName: true, avatar: true, bio: true } }),
+        prisma.user.findMany({ where: { isSuspended: false, ...blockedAuthorFilter }, orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, username: true, displayName: true, avatar: true, bio: true } }),
       ]);
       const hashtags = extractHashtags(trending.map(p => p.content).join(' ')).slice(0, 10);
       return NextResponse.json({
-        users: recentUsers, posts: trending.map(p => formatPost(p, currentUser?.id)), hashtags, nextCursor: null, mode: 'discover'
+        users: recentUsers, posts: trending.map(p => formatPost(p, currentUser?.id, blockedIds)), hashtags, nextCursor: null, mode: 'discover'
       }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
@@ -45,22 +49,22 @@ export async function GET(req: NextRequest) {
 
     const [users, posts] = await Promise.all([
       wantsUsers && !isHashtag ? prisma.user.findMany({
-        where: { OR: [{ username: { contains: q, mode: 'insensitive' } }, { displayName: { contains: q, mode: 'insensitive' } }], isSuspended: false },
+        where: { OR: [{ username: { contains: q, mode: 'insensitive' } }, { displayName: { contains: q, mode: 'insensitive' } }], isSuspended: false, ...blockedAuthorFilter },
         take: type === 'all' ? 8 : limit + 1,
         ...(cursor && type === 'users' ? { cursor: { id: cursor }, skip: 1 } : {}),
         select: { id: true, username: true, displayName: true, avatar: true, bio: true },
       }) : Promise.resolve([]),
       (wantsPosts || wantsHashtags) ? prisma.post.findMany({
         where: {
-          author: { isSuspended: false },
+          author: { isSuspended: false, ...blockedAuthorFilter },
           ...(isHashtag || type === 'hashtags' ? { content: { contains: tag, mode: 'insensitive' } } : { content: { contains: q, mode: 'insensitive' } }),
         },
         take: (type === 'posts' || type === 'hashtags') ? limit + 1 : 20,
         ...(cursor && (type === 'posts' || type === 'hashtags') ? { cursor: { id: cursor }, skip: 1 } : {}),
         orderBy: { createdAt: 'desc' },
         include: {
-          author: { select: { id: true, username: true, displayName: true, avatar: true } },
-          quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
+          author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } },
+          quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } } } },
           _count: { select: { likes: true, replies: true, reposts: true } },
           ...(currentUser ? { likes: { where: { userId: currentUser.id }, select: { id: true } }, reposts: { where: { userId: currentUser.id }, select: { id: true } }, bookmarks: { where: { userId: currentUser.id }, select: { id: true } } } : {}),
         },
@@ -76,7 +80,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       users: userSlice,
-      posts: postSlice.map((p: any) => formatPost(p, currentUser?.id)),
+      posts: postSlice.map((p: any) => formatPost(p, currentUser?.id, blockedIds)),
       hashtags,
       nextCursor,
       mode: 'search',
@@ -86,8 +90,12 @@ export async function GET(req: NextRequest) {
   }
 }
 
-function formatPost(p: any, currentUserId?: string) {
-  return { ...p, isLiked: currentUserId ? (p.likes?.length ?? 0) > 0 : false, isReposted: currentUserId ? (p.reposts?.length ?? 0) > 0 : false, isBookmarked: currentUserId ? (p.bookmarks?.length ?? 0) > 0 : false };
+function formatPost(p: any, currentUserId?: string, blockedIds: string[] = []) {
+  if (!p) return null;
+  const quotePost = p.quotePost && !p.quotePost.author?.isSuspended && !blockedIds.includes(p.quotePost.authorId)
+    ? { ...p.quotePost, author: p.quotePost.author ? { id: p.quotePost.author.id, username: p.quotePost.author.username, displayName: p.quotePost.author.displayName, avatar: p.quotePost.author.avatar } : p.quotePost.author }
+    : null;
+  return { ...p, quotePost, isLiked: currentUserId ? (p.likes?.length ?? 0) > 0 : false, isReposted: currentUserId ? (p.reposts?.length ?? 0) > 0 : false, isBookmarked: currentUserId ? (p.bookmarks?.length ?? 0) > 0 : false };
 }
 
 function extractHashtags(text: string): string[] {

@@ -10,8 +10,9 @@ export default function SearchPage() {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [tab, setTab] = useState<Tab>('all');
-  const [results, setResults] = useState<any>({ users: [], posts: [], hashtags: [], mode: 'discover' });
+  const [results, setResults] = useState<any>({ users: [], posts: [], hashtags: [], mode: 'discover', nextCursor: null });
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   useEffect(() => { fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json()).then(d => setCurrentUser(d.user || null)).catch(() => {}); }, []);
@@ -25,11 +26,34 @@ export default function SearchPage() {
     if (tab !== 'all') params.set('type', tab === 'people' ? 'users' : tab);
     fetch(`/api/search?${params.toString()}`, { cache: 'no-store' })
       .then(r => r.json())
-      .then(d => { if (!cancelled) setResults(d); })
-      .catch(() => { if (!cancelled) setResults({ users: [], posts: [], hashtags: [], mode: 'search' }); })
+      .then(d => { if (!cancelled) setResults({ users: [], posts: [], hashtags: [], ...d }); })
+      .catch(() => { if (!cancelled) setResults({ users: [], posts: [], hashtags: [], mode: 'search', nextCursor: null }); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [debounced, tab]);
+
+  const loadMore = async () => {
+    if (!results.nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const params = new URLSearchParams();
+      if (debounced) params.set('q', debounced);
+      if (tab !== 'all') params.set('type', tab === 'people' ? 'users' : tab);
+      params.set('cursor', results.nextCursor);
+      const res = await fetch(`/api/search?${params.toString()}`, { cache: 'no-store' });
+      const d = await res.json();
+      if (res.ok) {
+        setResults((prev: any) => ({
+          ...prev,
+          ...d,
+          users: tab === 'people' ? [...(prev.users || []), ...(d.users || [])] : (d.users ?? prev.users),
+          posts: (tab === 'posts' || tab === 'hashtags') ? [...(prev.posts || []), ...(d.posts || [])] : (d.posts ?? prev.posts),
+          hashtags: d.hashtags ?? prev.hashtags,
+          nextCursor: d.nextCursor ?? null,
+        }));
+      }
+    } finally { setLoadingMore(false); }
+  };
 
   const isDiscover = !debounced;
 
@@ -94,6 +118,14 @@ export default function SearchPage() {
             <div className="px-6 py-20 text-center">
               <div className="text-sm font-semibold text-text-primary">No results found</div>
               <p className="mt-2 text-sm text-text-muted">Try different keywords or check the hashtag spelling.</p>
+            </div>
+          )}
+
+          {results.nextCursor && !isDiscover && (tab === 'posts' || tab === 'hashtags' || tab === 'people') && (
+            <div className="p-4 flex justify-center">
+              <button onClick={loadMore} disabled={loadingMore} className="btn btn-secondary px-5 py-2.5">
+                {loadingMore ? <><Loader2 size={15} className="animate-spin" />Loading...</> : 'Load more'}
+              </button>
             </div>
           )}
         </div>

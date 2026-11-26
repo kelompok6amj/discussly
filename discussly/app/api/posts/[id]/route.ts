@@ -3,21 +3,23 @@ import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { cacheDel } from '@/lib/cache';
 import { assertSameOrigin, safeErrorMessage } from '@/lib/security';
+import { getBlockedUserIds } from '@/lib/visibility';
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getCurrentUser();
+  const blockedIds = await getBlockedUserIds(user?.id);
   const post = await prisma.post.findUnique({
-    where: { id: id },
+    where: { id },
     include: {
-      author: { select: { id: true, username: true, displayName: true, avatar: true } },
-      quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
+      author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } },
+      quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } } } },
       _count: { select: { likes: true, replies: true, reposts: true } },
       replies: {
         orderBy: { createdAt: 'asc' },
         include: {
-          author: { select: { id: true, username: true, displayName: true, avatar: true } },
-          quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
+          author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } },
+          quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } } } },
           _count: { select: { likes: true, replies: true, reposts: true } },
           ...(user ? {
             likes: { where: { userId: user.id }, select: { id: true } },
@@ -34,21 +36,27 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     },
   });
 
-  if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+  if (!post || post.author?.isSuspended || blockedIds.includes(post.authorId)) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
 
-  const formatted = {
-    ...post,
-    isLiked: user ? (post as any).likes?.length > 0 : false,
-    isReposted: user ? (post as any).reposts?.length > 0 : false,
-    isBookmarked: user ? (post as any).bookmarks?.length > 0 : false,
-    replies: post.replies.map((r: any) => ({
-      ...r,
-      isLiked: user ? r.likes?.length > 0 : false,
-      isReposted: user ? r.reposts?.length > 0 : false,
-      isBookmarked: user ? r.bookmarks?.length > 0 : false,
-    })),
+  const sanitize = (p: any) => {
+    const qp = p.quotePost && !p.quotePost.author?.isSuspended && !blockedIds.includes(p.quotePost.authorId)
+      ? { ...p.quotePost, author: { id: p.quotePost.author.id, username: p.quotePost.author.username, displayName: p.quotePost.author.displayName, avatar: p.quotePost.author.avatar } }
+      : null;
+    return {
+      ...p,
+      author: p.author ? { id: p.author.id, username: p.author.username, displayName: p.author.displayName, avatar: p.author.avatar } : p.author,
+      quotePost: qp,
+      isLiked: user ? (p.likes?.length ?? 0) > 0 : false,
+      isReposted: user ? (p.reposts?.length ?? 0) > 0 : false,
+      isBookmarked: user ? (p.bookmarks?.length ?? 0) > 0 : false,
+    };
   };
 
+  const replies = post.replies
+    .filter((r: any) => !r.author?.isSuspended && !blockedIds.includes(r.authorId))
+    .map(sanitize);
+
+  const formatted = { ...sanitize(post), replies };
   return NextResponse.json({ post: formatted }, {
     headers: { 'Cache-Control': user ? 'no-store' : 'public, max-age=15, s-maxage=15' },
   });

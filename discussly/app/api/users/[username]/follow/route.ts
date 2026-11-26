@@ -17,6 +17,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ use
     const target = await prisma.user.findUnique({ where: { username: username.toLowerCase() }, select: { id: true, isSuspended: true } });
     if (!target || target.isSuspended) return NextResponse.json({ error: 'User not found' }, { status: 404 });
     if (target.id === currentUser.id) return NextResponse.json({ error: 'Cannot follow yourself' }, { status: 400 });
+    const blocked = await prisma.block.findFirst({ where: { OR: [{ blockerId: currentUser.id, blockedId: target.id }, { blockerId: target.id, blockedId: currentUser.id }] }, select: { id: true } });
+    if (blocked) return NextResponse.json({ error: 'Cannot follow this user' }, { status: 403 });
 
     const existing = await prisma.follow.findUnique({
       where: { followerId_followingId: { followerId: currentUser.id, followingId: target.id } },

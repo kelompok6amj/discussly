@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { cacheGet, cacheSet, cacheDel } from '@/lib/cache';
 import { assertSameOrigin, getClientIp, rateLimit, rateLimitResponse, safeErrorMessage } from '@/lib/security';
 import { sanitizePostContent } from '@/lib/validate';
+import { getBlockedUserIds } from '@/lib/visibility';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
@@ -16,11 +17,12 @@ export async function GET(req: NextRequest) {
   const limit = Math.min(MAX_LIMIT, Math.max(1, Number(searchParams.get('limit') || DEFAULT_LIMIT)));
 
   const user = await getCurrentUser();
+  const blockedIds = await getBlockedUserIds(user?.id);
 
   if (saved) {
     if (!user) return NextResponse.json({ posts: [], nextCursor: null }, { headers: { 'Cache-Control': 'no-store' } });
     const bookmarks = await prisma.bookmark.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, post: { author: { isSuspended: false, ...(blockedIds.length ? { id: { notIn: blockedIds } } : {}) } } },
       orderBy: { createdAt: 'desc' },
       take: limit + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -28,7 +30,7 @@ export async function GET(req: NextRequest) {
         post: {
           include: {
             author: { select: { id: true, username: true, displayName: true, avatar: true } },
-            quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
+            quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } } } },
             _count: { select: { likes: true, replies: true, reposts: true } },
             likes: { where: { userId: user.id }, select: { id: true } },
             reposts: { where: { userId: user.id }, select: { id: true } },
@@ -39,7 +41,7 @@ export async function GET(req: NextRequest) {
     });
     const hasMore = bookmarks.length > limit;
     const slice = hasMore ? bookmarks.slice(0, limit) : bookmarks;
-    const posts = slice.map((b) => formatPost(b.post, user.id));
+    const posts = slice.map((b) => formatPost(b.post, user.id, blockedIds)).filter(Boolean);
     return NextResponse.json({ posts, nextCursor: hasMore ? slice[slice.length - 1].id : null }, {
       headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' },
     });
@@ -55,7 +57,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const whereClause: any = { parentPostId: null };
+  const whereClause: any = { parentPostId: null, author: { isSuspended: false, ...(blockedIds.length ? { id: { notIn: blockedIds } } : {}) } };
   if (feed === 'following') {
     if (!user) return NextResponse.json({ posts: [], nextCursor: null }, { headers: { 'Cache-Control': 'no-store' } });
     const following = await prisma.follow.findMany({
@@ -75,7 +77,7 @@ export async function GET(req: NextRequest) {
       author: { select: { id: true, username: true, displayName: true, avatar: true } },
       quotePost: {
         include: {
-          author: { select: { id: true, username: true, displayName: true, avatar: true } },
+          author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } },
         },
       },
       _count: { select: { likes: true, replies: true, reposts: true } },
@@ -89,7 +91,7 @@ export async function GET(req: NextRequest) {
 
   const hasMore = posts.length > limit;
   const slice = hasMore ? posts.slice(0, limit) : posts;
-  const formatted = slice.map((p) => formatPost(p, user?.id));
+  const formatted = slice.map((p) => formatPost(p, user?.id, blockedIds));
   const payload = { posts: formatted, nextCursor: hasMore ? slice[slice.length - 1].id : null };
 
   if (isPublicAnonymous) {
@@ -137,15 +139,20 @@ export async function POST(req: NextRequest) {
 
     await cacheDel('public_feed_v2');
     await cacheDel('public_feed'); // legacy key
-    return NextResponse.json({ post: formatPost(post, user.id) }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ post: formatPost(post, user.id, []) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err: unknown) {
     return NextResponse.json({ error: safeErrorMessage(err, 'Error creating post') }, { status: 500 });
   }
 }
 
-function formatPost(p: any, currentUserId?: string) {
+function formatPost(p: any, currentUserId?: string, blockedIds: string[] = []) {
+  if (!p) return null;
+  const quotePost = p.quotePost && !p.quotePost.author?.isSuspended && !blockedIds.includes(p.quotePost.authorId)
+    ? { ...p.quotePost, author: p.quotePost.author ? { id: p.quotePost.author.id, username: p.quotePost.author.username, displayName: p.quotePost.author.displayName, avatar: p.quotePost.author.avatar } : p.quotePost.author }
+    : null;
   return {
     ...p,
+    quotePost,
     isLiked: currentUserId ? (p.likes?.length ?? 0) > 0 : false,
     isReposted: currentUserId ? (p.reposts?.length ?? 0) > 0 : false,
     isBookmarked: currentUserId ? (p.bookmarks?.length ?? 0) > 0 : false,

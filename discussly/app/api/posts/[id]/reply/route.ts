@@ -25,6 +25,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const parent = await prisma.post.findUnique({ where: { id: id }, select: { id: true, authorId: true } });
     if (!parent) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    const blocked = await prisma.block.findFirst({ where: { OR: [{ blockerId: user.id, blockedId: parent.authorId }, { blockerId: parent.authorId, blockedId: user.id }] }, select: { id: true } });
+    if (blocked) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const reply = await prisma.post.create({
       data: { content, authorId: user.id, parentPostId: id },

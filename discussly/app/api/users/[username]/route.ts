@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { safeErrorMessage } from '@/lib/security';
+import { getBlockedUserIds } from '@/lib/visibility';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ username: string }> }) {
   try {
@@ -27,6 +28,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
 
     let isFollowing = false;
     let isBlocked = false;
+    const blockedIds = await getBlockedUserIds(currentUser?.id);
     if (currentUser && currentUser.id !== user.id) {
       const [f, b] = await Promise.all([
         prisma.follow.findUnique({ where: { followerId_followingId: { followerId: currentUser.id, followingId: user.id } }, select: { id: true } }),
@@ -35,8 +37,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
       isFollowing = !!f;
       isBlocked = !!b;
     }
+    if (isBlocked) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
-    const where: any = { authorId: user.id };
+    const where: any = { authorId: user.id, author: { isSuspended: false } };
     if (tab === 'replies') where.parentPostId = { not: null };
     else if (tab === 'media') { where.parentPostId = null; where.mediaUrl = { not: null }; }
     else if (tab === 'likes') {
@@ -47,15 +50,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
     let nextCursor: string | null = null;
     if (tab === 'likes') {
       const likes = await prisma.like.findMany({
-        where: { userId: user.id, post: { author: { isSuspended: false } } },
+        where: { userId: user.id, post: { author: { isSuspended: false, ...(blockedIds.length ? { id: { notIn: blockedIds } } : {}) } } },
         orderBy: { createdAt: 'desc' },
         take: limit + 1,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
         include: {
           post: {
             include: {
-              author: { select: { id: true, username: true, displayName: true, avatar: true } },
-              quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
+              author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } },
+              quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } } } },
               _count: { select: { likes: true, replies: true, reposts: true } },
               ...(currentUser ? { likes: { where: { userId: currentUser.id }, select: { id: true } }, reposts: { where: { userId: currentUser.id }, select: { id: true } }, bookmarks: { where: { userId: currentUser.id }, select: { id: true } } } : {}),
             },
@@ -64,7 +67,28 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
       });
       const hasMore = likes.length > limit;
       const slice = hasMore ? likes.slice(0, limit) : likes;
-      posts = slice.map(l => formatPost(l.post, currentUser?.id));
+      posts = slice.map(l => formatPost(l.post, currentUser?.id, blockedIds));
+      nextCursor = hasMore ? slice[slice.length - 1].id : null;
+    } else if (tab === 'reposts') {
+      const reposts = await prisma.repost.findMany({
+        where: { userId: user.id, post: { author: { isSuspended: false, ...(blockedIds.length ? { id: { notIn: blockedIds } } : {}) } } },
+        orderBy: { createdAt: 'desc' },
+        take: limit + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        include: {
+          post: {
+            include: {
+              author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } },
+              quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } } } },
+              _count: { select: { likes: true, replies: true, reposts: true } },
+              ...(currentUser ? { likes: { where: { userId: currentUser.id }, select: { id: true } }, reposts: { where: { userId: currentUser.id }, select: { id: true } }, bookmarks: { where: { userId: currentUser.id }, select: { id: true } } } : {}),
+            },
+          },
+        },
+      });
+      const hasMore = reposts.length > limit;
+      const slice = hasMore ? reposts.slice(0, limit) : reposts;
+      posts = slice.map(r => formatPost(r.post, currentUser?.id, blockedIds));
       nextCursor = hasMore ? slice[slice.length - 1].id : null;
     } else {
       const rows = await prisma.post.findMany({
@@ -73,15 +97,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
         take: limit + 1,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
         include: {
-          author: { select: { id: true, username: true, displayName: true, avatar: true } },
-          quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
+          author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } },
+          quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true, isSuspended: true } } } },
           _count: { select: { likes: true, replies: true, reposts: true } },
           ...(currentUser ? { likes: { where: { userId: currentUser.id }, select: { id: true } }, reposts: { where: { userId: currentUser.id }, select: { id: true } }, bookmarks: { where: { userId: currentUser.id }, select: { id: true } } } : {}),
         },
       });
       const hasMore = rows.length > limit;
       const slice = hasMore ? rows.slice(0, limit) : rows;
-      posts = slice.map(p => formatPost(p, currentUser?.id));
+      posts = slice.map(p => formatPost(p, currentUser?.id, blockedIds));
       nextCursor = hasMore ? slice[slice.length - 1].id : null;
     }
 
@@ -93,6 +117,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
   }
 }
 
-function formatPost(p: any, currentUserId?: string) {
-  return { ...p, isLiked: currentUserId ? (p.likes?.length ?? 0) > 0 : false, isReposted: currentUserId ? (p.reposts?.length ?? 0) > 0 : false, isBookmarked: currentUserId ? (p.bookmarks?.length ?? 0) > 0 : false };
+function formatPost(p: any, currentUserId?: string, blockedIds: string[] = []) {
+  if (!p) return null;
+  const quotePost = p.quotePost && !p.quotePost.author?.isSuspended && !blockedIds.includes(p.quotePost.authorId)
+    ? { ...p.quotePost, author: p.quotePost.author ? { id: p.quotePost.author.id, username: p.quotePost.author.username, displayName: p.quotePost.author.displayName, avatar: p.quotePost.author.avatar } : p.quotePost.author }
+    : null;
+  return { ...p, quotePost, isLiked: currentUserId ? (p.likes?.length ?? 0) > 0 : false, isReposted: currentUserId ? (p.reposts?.length ?? 0) > 0 : false, isBookmarked: currentUserId ? (p.bookmarks?.length ?? 0) > 0 : false };
 }

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import PostCard from '@/components/PostCard';
 import { Loader2, Calendar, Link2, MapPin, Edit3, ShieldBan, ShieldCheck, Camera, X } from 'lucide-react';
 
-type Tab = 'posts' | 'replies' | 'media';
+type Tab = 'posts' | 'replies' | 'media' | 'reposts';
 
 export default function ProfilePage() {
   const { username } = useParams();
@@ -169,7 +169,7 @@ export default function ProfilePage() {
       )}
 
       <div className="flex border-b border-border/80 bg-surface/20 px-2 sm:px-4">
-        {(['posts', 'replies', 'media'] as Tab[]).map(t => (
+        {(['posts', 'replies', 'media', 'reposts'] as Tab[]).map(t => (
           <button key={t} onClick={() => setTab(t)} className={`flex-1 py-3 text-sm font-medium border-b-2 capitalize ${tab === t ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>{t}</button>
         ))}
       </div>
