@@ -64,3 +64,12 @@
 - `docs/v2/BASELINE.md`
 - `docs/v2/DISCOVERY.md`
 - `docs/v2/GAP_ANALYSIS.md`
+
+## Sprint: Product Maturity & Infrastructure Intelligence (2026-11-26)
+- Block enforcement: centralized lib/visibility.ts; enforced in feed/search/post detail/profile/notifications and like/repost/reply/bookmark/follow mutations; quote-post sanitization.
+- Search: load-more pagination UI, cursor support preserved; blocked/suspended filtering.
+- Profile: reposts tab API+UI, blocked-profile 404 enforcement.
+- DM: message history cursor pagination API + Load older UI.
+- Command Center: snapshot/history file support in API, freshness/source/stale indicators, interactive topology detail panel, simple SVG trend sparklines; collector script + systemd service/timer artifacts in infrastructure_v2/.
+- Tests: +visibility unit tests (total 10 passing). Build/typecheck pass.
+- Remaining: fuller admin search/filter, dedicated followers/following pages, notification type filters/settings, comprehensive a11y audit, broader integration/E2E tests, approval-gated VPS collector install + live validation.
