@@ -62,6 +62,7 @@ export async function getCurrentUser() {
             displayName: true,
             bio: true,
             avatar: true,
+            banner: true,
             website: true,
             role: true,
             isSuspended: true,

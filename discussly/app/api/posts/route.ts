@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
         post: {
           include: {
             author: { select: { id: true, username: true, displayName: true, avatar: true } },
+            quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
             _count: { select: { likes: true, replies: true, reposts: true } },
             likes: { where: { userId: user.id }, select: { id: true } },
             reposts: { where: { userId: user.id }, select: { id: true } },
@@ -72,6 +73,11 @@ export async function GET(req: NextRequest) {
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     include: {
       author: { select: { id: true, username: true, displayName: true, avatar: true } },
+      quotePost: {
+        include: {
+          author: { select: { id: true, username: true, displayName: true, avatar: true } },
+        },
+      },
       _count: { select: { likes: true, replies: true, reposts: true } },
       ...(user ? {
         likes: { where: { userId: user.id }, select: { id: true } },
@@ -111,14 +117,20 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => null);
     const content = sanitizePostContent(body?.content);
     const mediaUrl = typeof body?.mediaUrl === 'string' && body.mediaUrl.startsWith('/api/uploads/') ? body.mediaUrl : null;
-    if (!content && !mediaUrl) {
-      return NextResponse.json({ error: 'Content or image is required' }, { status: 400 });
+    const quotePostId = typeof body?.quotePostId === 'string' ? body.quotePostId : null;
+    if (!content && !mediaUrl && !quotePostId) {
+      return NextResponse.json({ error: 'Content, image, or quoted post is required' }, { status: 400 });
+    }
+    if (quotePostId) {
+      const quoted = await prisma.post.findUnique({ where: { id: quotePostId }, select: { id: true, parentPostId: true } });
+      if (!quoted || quoted.parentPostId) return NextResponse.json({ error: 'Invalid quoted post' }, { status: 400 });
     }
 
     const post = await prisma.post.create({
-      data: { content, mediaUrl, authorId: user.id },
+      data: { content, mediaUrl, authorId: user.id, quotePostId: quotePostId || undefined },
       include: {
         author: { select: { id: true, username: true, displayName: true, avatar: true } },
+        quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
         _count: { select: { likes: true, replies: true, reposts: true } },
       },
     });

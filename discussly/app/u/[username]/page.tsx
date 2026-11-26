@@ -1,243 +1,189 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import PostCard from '@/components/PostCard';
-import { Loader2, Globe, Calendar, Edit3 } from 'lucide-react';
+import { Loader2, Calendar, Link2, MapPin, Edit3, ShieldBan, ShieldCheck, Camera, X } from 'lucide-react';
+
+type Tab = 'posts' | 'replies' | 'media';
 
 export default function ProfilePage() {
   const { username } = useParams();
   const [profile, setProfile] = useState<any>(null);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'threads' | 'replies' | 'reposts'>('threads');
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [followersCount, setFollowersCount] = useState(0);
+  const [tab, setTab] = useState<Tab>('posts');
+  const [posts, setPosts] = useState<any[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [followersCount, setFollowersCount] = useState(0);
   const [showEdit, setShowEdit] = useState(false);
+  const [editDisplayName, setEditDisplayName] = useState('');
   const [editBio, setEditBio] = useState('');
   const [editWebsite, setEditWebsite] = useState('');
-  const [editDisplayName, setEditDisplayName] = useState('');
+  const [editAvatar, setEditAvatar] = useState<string | null>(null);
+  const [editBanner, setEditBanner] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [listType, setListType] = useState<'followers' | 'following' | null>(null);
+  const [listUsers, setListUsers] = useState<any[]>([]);
 
-  const fetchProfile = async () => {
-    setLoading(true);
+  const fetchProfile = useCallback(async (activeTab: Tab = tab, cursor?: string | null, append = false) => {
+    if (!append) setLoadingPosts(true);
     try {
-      const res = await fetch(`/api/users/${username}`);
+      const qs = new URLSearchParams({ tab: activeTab });
+      if (cursor) qs.set('cursor', cursor);
+      const res = await fetch(`/api/users/${username}?${qs.toString()}`, { cache: 'no-store' });
       const data = await res.json();
       if (res.ok) {
         setProfile(data.user);
         setIsFollowing(data.isFollowing);
+        setIsBlocked(data.isBlocked);
         setFollowersCount(data.user._count?.followers || 0);
-        setEditBio(data.user.bio || '');
-        setEditWebsite(data.user.website || '');
-        setEditDisplayName(data.user.displayName || '');
+        setPosts(prev => append ? [...prev, ...(data.user.posts || [])] : (data.user.posts || []));
+        setNextCursor(data.nextCursor || null);
+        if (!append) {
+          setEditDisplayName(data.user.displayName || '');
+          setEditBio(data.user.bio || '');
+          setEditWebsite(data.user.website || '');
+          setEditAvatar(data.user.avatar || null);
+          setEditBanner(data.user.banner || null);
+        }
       }
-    } catch {} finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); setLoadingPosts(false); }
+  }, [username, tab]);
+
+  useEffect(() => { fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json()).then(d => setCurrentUser(d.user || null)).catch(() => {}); }, []);
+  useEffect(() => { setLoading(true); fetchProfile(tab); }, [username, tab, fetchProfile]);
+
+  const uploadAsset = async (file: File, setter: (v: string) => void) => {
+    const fd = new FormData(); fd.append('file', file);
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    const d = await res.json();
+    if (res.ok && d.url) setter(d.url);
   };
 
-  useEffect(() => {
-    fetch('/api/auth/me')
-      .then(r => r.json())
-      .then(d => { if (d.user) setCurrentUser(d.user); })
-      .catch(() => {});
-    fetchProfile();
-  }, [username]);
-
-  const handleFollowToggle = async () => {
-    if (!currentUser) return;
+  const handleFollow = async () => {
+    if (!currentUser) return window.location.href = '/login';
     const next = !isFollowing;
     setIsFollowing(next);
-    setFollowersCount(prev => next ? prev + 1 : Math.max(0, prev - 1));
+    setFollowersCount(c => next ? c + 1 : Math.max(0, c - 1));
+    const res = await fetch(`/api/users/${username}/follow`, { method: 'POST' });
+    if (!res.ok) { setIsFollowing(!next); setFollowersCount(c => next ? Math.max(0, c - 1) : c + 1); }
+  };
 
-    try {
-      await fetch(`/api/users/${username}/follow`, { method: 'POST' });
-    } catch {
-      setIsFollowing(!next);
-    }
+  const handleBlock = async () => {
+    if (!currentUser) return;
+    if (!confirm(isBlocked ? 'Unblock this user?' : 'Block this user? You will no longer see each other in feeds/messages.')) return;
+    const res = await fetch(`/api/users/${username}/block`, { method: 'POST' });
+    const d = await res.json();
+    if (res.ok) { setIsBlocked(d.blocked); if (d.blocked) setIsFollowing(false); fetchProfile(tab); }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault(); setSaving(true);
     try {
-      const res = await fetch(`/api/users/${username}/edit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName: editDisplayName, bio: editBio, website: editWebsite }),
-      });
-      if (res.ok) {
-        setShowEdit(false);
-        fetchProfile();
-      }
-    } catch {}
+      const res = await fetch(`/api/users/${username}/edit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: editDisplayName, bio: editBio, website: editWebsite, avatar: editAvatar, banner: editBanner }) });
+      if (res.ok) { setShowEdit(false); fetchProfile(tab); window.dispatchEvent(new Event('auth-changed')); }
+    } finally { setSaving(false); }
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center py-20 text-text-muted">
-        <Loader2 size={24} className="animate-spin" />
-      </div>
-    );
-  }
+  const openList = async (type: 'followers' | 'following') => {
+    setListType(type); setListUsers([]);
+    const res = await fetch(`/api/users/${username}/${type}`, { cache: 'no-store' });
+    const d = await res.json();
+    if (res.ok) setListUsers(d.users || []);
+  };
 
-  if (!profile) {
-    return (
-      <div className="text-center py-20 text-text-muted text-sm">
-        User @{username} not found.
-      </div>
-    );
-  }
+  if (loading) return <div className="flex justify-center py-20 text-text-muted"><Loader2 size={24} className="animate-spin" /></div>;
+  if (!profile) return <div className="px-6 py-20 text-center text-text-muted">User @{String(username)} not found.</div>;
 
   const isOwner = currentUser?.username === profile.username;
-  const filteredPosts = profile.posts?.filter((p: any) => {
-    if (activeTab === 'threads') return !p.parentPostId;
-    if (activeTab === 'replies') return !!p.parentPostId;
-    return true;
-  }) || [];
 
   return (
     <div className="min-h-screen">
-      {/* Profile Header */}
-      <div className="p-5 border-b border-border bg-surface">
-        <div className="flex items-start justify-between">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold tracking-tight text-text-primary">{profile.displayName}</h1>
-            <div className="text-xs text-text-muted font-medium flex items-center gap-1.5">
-              <span>@{profile.username}</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-surface-muted text-[10px] text-text-secondary border border-border">
-                discussly.test
-              </span>
-            </div>
+      <div className="h-36 sm:h-44 bg-gradient-to-br from-surface-muted via-surface to-accent-soft/30 border-b border-border/80 relative overflow-hidden">
+        {profile.banner && <img src={profile.banner} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+      </div>
+      <div className="px-4 sm:px-5 pb-4 border-b border-border/80 bg-surface/20">
+        <div className="-mt-10 flex items-end justify-between gap-4">
+          <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl border-4 border-surface bg-surface-muted overflow-hidden flex items-center justify-center text-xl font-bold text-text-primary shadow-card">
+            {profile.avatar ? <img src={profile.avatar} alt={profile.username} className="w-full h-full object-cover" /> : profile.username.slice(0,2).toUpperCase()}
           </div>
-          <div className="w-16 h-16 rounded-full bg-surface-muted border border-border flex items-center justify-center font-bold text-xl text-text-primary overflow-hidden">
-            {profile.avatar ? (
-              <img src={profile.avatar} alt={profile.username} className="w-full h-full object-cover" />
+          <div className="flex gap-2 pb-1">
+            {!isOwner && currentUser && (
+              <button onClick={handleBlock} className="btn btn-secondary px-3 py-2" title={isBlocked ? 'Unblock' : 'Block'}>
+                {isBlocked ? <ShieldCheck size={15} /> : <ShieldBan size={15} />}
+              </button>
+            )}
+            {isOwner ? (
+              <button onClick={() => setShowEdit(v => !v)} className="btn btn-secondary px-4 py-2"><Edit3 size={15} />Edit profile</button>
             ) : (
-              profile.username.substring(0, 2).toUpperCase()
+              <button onClick={handleFollow} disabled={isBlocked} className={`btn px-5 py-2 ${isFollowing ? 'btn-secondary' : 'btn-primary'}`}>{isBlocked ? 'Blocked' : isFollowing ? 'Following' : 'Follow'}</button>
             )}
           </div>
         </div>
 
-        {profile.bio && (
-          <p className="mt-3 text-sm text-text-primary leading-relaxed whitespace-pre-wrap">{profile.bio}</p>
-        )}
-
-        <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-text-muted">
-          {profile.website && (
-            <a href={profile.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:underline text-text-primary">
-              <Globe size={13} /> {profile.website.replace(/^https?:\/\//, '')}
-            </a>
-          )}
-          <div className="flex items-center gap-1">
-            <Calendar size={13} /> Joined {new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
+        <div className="mt-4">
+          <h1 className="text-xl font-bold text-text-primary">{profile.displayName}</h1>
+          <div className="text-sm text-text-muted">@{profile.username}</div>
+          {profile.bio && <p className="mt-3 text-[15px] leading-relaxed text-text-primary whitespace-pre-wrap">{profile.bio}</p>}
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-text-muted">
+            {profile.website && <a href={profile.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-accent-text"><Link2 size={14} />{profile.website.replace(/^https?:\/\//, '')}</a>}
+            <span className="inline-flex items-center gap-1.5"><Calendar size={14} />Joined {new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+          </div>
+          <div className="mt-3 flex gap-4 text-sm">
+            <button onClick={() => openList('following')} className="text-text-muted hover:text-text-primary"><strong className="text-text-primary">{profile._count?.following || 0}</strong> Following</button>
+            <button onClick={() => openList('followers')} className="text-text-muted hover:text-text-primary"><strong className="text-text-primary">{followersCount}</strong> Followers</button>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 mt-3 text-xs">
-          <span className="text-text-muted">
-            <strong className="text-text-primary font-semibold">{followersCount}</strong> followers
-          </span>
-          <span className="text-text-muted">
-            <strong className="text-text-primary font-semibold">{profile._count?.following || 0}</strong> following
-          </span>
-        </div>
-
-        {/* Action Button */}
-        <div className="mt-4">
-          {isOwner ? (
-            <button
-              onClick={() => setShowEdit(!showEdit)}
-              className="w-full py-2 rounded-xl text-xs font-semibold border border-border text-text-primary hover:bg-hover transition-colors"
-            >
-              Edit Profile
-            </button>
-          ) : (
-            <button
-              onClick={handleFollowToggle}
-              className={`w-full py-2 rounded-xl text-xs font-semibold transition-colors ${
-                isFollowing
-                  ? 'border border-border text-text-primary hover:bg-hover'
-                  : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
-              }`}
-            >
-              {isFollowing ? 'Following' : 'Follow'}
-            </button>
-          )}
-        </div>
-
-        {/* Edit Profile Form */}
-        {showEdit && (
-          <form onSubmit={handleSaveProfile} className="mt-4 p-4 border border-border rounded-xl bg-surface-muted flex flex-col gap-3">
-            <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">Edit Profile</h3>
-            <input
-              type="text"
-              placeholder="Display Name"
-              value={editDisplayName}
-              onChange={(e) => setEditDisplayName(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg bg-surface border border-border text-text-primary outline-none"
-            />
-            <textarea
-              placeholder="Bio"
-              rows={2}
-              value={editBio}
-              onChange={(e) => setEditBio(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg bg-surface border border-border text-text-primary outline-none resize-none"
-            />
-            <input
-              type="text"
-              placeholder="Website URL"
-              value={editWebsite}
-              onChange={(e) => setEditWebsite(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg bg-surface border border-border text-text-primary outline-none"
-            />
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => setShowEdit(false)}
-                className="px-3 py-1.5 text-xs text-text-muted hover:text-text-primary"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-1.5 text-xs font-semibold bg-btn-primary text-btn-primary-text rounded-lg"
-              >
-                Save
-              </button>
+        {showEdit && isOwner && (
+          <form onSubmit={handleSaveProfile} className="mt-4 card p-4 space-y-3">
+            <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Edit profile</h3><button type="button" onClick={() => setShowEdit(false)} className="p-1 rounded hover:bg-hover"><X size={16} /></button></div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="text-sm"><span className="text-text-muted">Avatar</span><input type="file" accept="image/*" className="mt-1 block w-full text-xs" onChange={e => e.target.files?.[0] && uploadAsset(e.target.files[0], v => setEditAvatar(v))} /></label>
+              <label className="text-sm"><span className="text-text-muted">Banner</span><input type="file" accept="image/*" className="mt-1 block w-full text-xs" onChange={e => e.target.files?.[0] && uploadAsset(e.target.files[0], v => setEditBanner(v))} /></label>
             </div>
+            <input value={editDisplayName} onChange={e => setEditDisplayName(e.target.value)} maxLength={50} placeholder="Display name" className="input" />
+            <textarea value={editBio} onChange={e => setEditBio(e.target.value)} maxLength={160} rows={3} placeholder="Bio" className="input resize-y" />
+            <input value={editWebsite} onChange={e => setEditWebsite(e.target.value)} maxLength={200} placeholder="https://website.com" className="input" />
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowEdit(false)} className="btn btn-ghost">Cancel</button><button type="submit" disabled={saving} className="btn btn-primary">{saving ? 'Saving...' : 'Save'}</button></div>
           </form>
         )}
       </div>
 
-      {/* Profile Tabs */}
-      <div className="flex border-b border-border bg-surface text-xs font-semibold">
-        <button
-          onClick={() => setActiveTab('threads')}
-          className={`flex-1 py-3 text-center border-b-2 transition-colors ${
-            activeTab === 'threads' ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'
-          }`}
-        >
-          Threads
-        </button>
-        <button
-          onClick={() => setActiveTab('replies')}
-          className={`flex-1 py-3 text-center border-b-2 transition-colors ${
-            activeTab === 'replies' ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'
-          }`}
-        >
-          Replies
-        </button>
+      {listType && (
+        <div className="border-b border-border/80 bg-surface/30 p-4 sm:p-5">
+          <div className="flex items-center justify-between mb-3"><h3 className="text-sm font-semibold capitalize">{listType}</h3><button onClick={() => setListType(null)} className="p-1 rounded hover:bg-hover"><X size={16} /></button></div>
+          <div className="space-y-2">
+            {listUsers.length === 0 ? <div className="text-sm text-text-muted">No users yet.</div> : listUsers.map(u => (
+              <Link key={u.id} href={`/u/${u.username}`} className="flex items-center gap-3 p-2 rounded-xl hover:bg-hover">
+                <div className="h-9 w-9 rounded-full bg-surface-muted border border-border overflow-hidden flex items-center justify-center text-xs font-semibold">{u.avatar ? <img src={u.avatar} alt="" className="w-full h-full object-cover" /> : u.username.slice(0,2).toUpperCase()}</div>
+                <div className="min-w-0"><div className="text-sm font-medium text-text-primary truncate">{u.displayName}</div><div className="text-xs text-text-muted truncate">@{u.username}</div></div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex border-b border-border/80 bg-surface/20 px-2 sm:px-4">
+        {(['posts', 'replies', 'media'] as Tab[]).map(t => (
+          <button key={t} onClick={() => setTab(t)} className={`flex-1 py-3 text-sm font-medium border-b-2 capitalize ${tab === t ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>{t}</button>
+        ))}
       </div>
 
-      {/* Posts */}
       <div>
-        {filteredPosts.length === 0 ? (
-          <div className="text-center py-16 text-xs text-text-muted">
-            No {activeTab} yet.
-          </div>
+        {loadingPosts ? (
+          <div className="flex justify-center py-12 text-text-muted"><Loader2 size={22} className="animate-spin" /></div>
+        ) : posts.length === 0 ? (
+          <div className="px-6 py-16 text-center text-sm text-text-muted">No {tab} yet.</div>
         ) : (
-          filteredPosts.map((post: any) => (
-            <PostCard key={post.id} post={{ ...post, author: profile }} currentUser={currentUser} onAction={fetchProfile} />
-          ))
+          <>
+            {posts.map((post) => <PostCard key={post.id} post={post} currentUser={currentUser} onAction={() => fetchProfile(tab)} />)}
+            {nextCursor && <div className="p-4 flex justify-center"><button onClick={() => fetchProfile(tab, nextCursor, true)} className="btn btn-secondary">Load more</button></div>}
+          </>
         )}
       </div>
     </div>

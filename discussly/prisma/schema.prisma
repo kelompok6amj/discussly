@@ -15,6 +15,7 @@ model User {
   displayName  String
   bio          String?
   avatar       String?
+  banner       String?
   website      String?
   role         String    @default("user") // "user", "admin"
   isSuspended  Boolean   @default(false)

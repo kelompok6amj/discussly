@@ -1,187 +1,259 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Heart, MessageCircle, Repeat, Send, MoreHorizontal, Trash2, Flag } from 'lucide-react';
+import { Heart, MessageCircle, Repeat2, Send, MoreHorizontal, Trash2, Flag, Bookmark, Pencil, Quote, X } from 'lucide-react';
 
-export default function PostCard({ post, currentUser, onAction }: { post: any; currentUser?: any; onAction?: () => void }) {
+type PostCardProps = {
+  post: any;
+  currentUser?: any;
+  onAction?: () => void;
+  showReplyLine?: boolean;
+};
+
+export default function PostCard({ post, currentUser, onAction }: PostCardProps) {
   const [liked, setLiked] = useState(post.isLiked || false);
   const [likeCount, setLikeCount] = useState(post._count?.likes || 0);
   const [reposted, setReposted] = useState(post.isReposted || false);
   const [repostCount, setRepostCount] = useState(post._count?.reposts || 0);
+  const [bookmarked, setBookmarked] = useState(post.isBookmarked || false);
   const [showMenu, setShowMenu] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editContent, setEditContent] = useState(post.content || '');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [quoting, setQuoting] = useState(false);
+  const [quoteContent, setQuoteContent] = useState('');
+  const [submittingQuote, setSubmittingQuote] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setLiked(post.isLiked || false);
+    setLikeCount(post._count?.likes || 0);
+    setReposted(post.isReposted || false);
+    setRepostCount(post._count?.reposts || 0);
+    setBookmarked(post.isBookmarked || false);
+    setEditContent(post.content || '');
+  }, [post.id, post.isLiked, post.isReposted, post.isBookmarked, post._count?.likes, post._count?.reposts, post.content]);
+
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setShowMenu(false);
+    }
+    if (showMenu) document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [showMenu]);
+
+  const requireAuth = () => {
+    if (!currentUser) { window.location.href = '/login'; return false; }
+    return true;
+  };
 
   const handleLike = async (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!currentUser) return;
-    const nextState = !liked;
-    setLiked(nextState);
-    setLikeCount((prev: number) => nextState ? prev + 1 : Math.max(0, prev - 1));
-
-    try {
-      await fetch(`/api/posts/${post.id}/like`, { method: 'POST' });
-      if (onAction) onAction();
-    } catch {
-      setLiked(!nextState);
-    }
+    if (!requireAuth()) return;
+    const next = !liked;
+    setLiked(next);
+    setLikeCount((p: number) => next ? p + 1 : Math.max(0, p - 1));
+    try { await fetch(`/api/posts/${post.id}/like`, { method: 'POST' }); onAction?.(); }
+    catch { setLiked(!next); setLikeCount((p: number) => next ? Math.max(0, p - 1) : p + 1); }
   };
 
   const handleRepost = async (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!currentUser) return;
-    const nextState = !reposted;
-    setReposted(nextState);
-    setRepostCount((prev: number) => nextState ? prev + 1 : Math.max(0, prev - 1));
+    if (!requireAuth()) return;
+    const next = !reposted;
+    setReposted(next);
+    setRepostCount((p: number) => next ? p + 1 : Math.max(0, p - 1));
+    try { await fetch(`/api/posts/${post.id}/repost`, { method: 'POST' }); onAction?.(); }
+    catch { setReposted(!next); setRepostCount((p: number) => next ? Math.max(0, p - 1) : p + 1); }
+  };
 
-    try {
-      await fetch(`/api/posts/${post.id}/repost`, { method: 'POST' });
-      if (onAction) onAction();
-    } catch {
-      setReposted(!nextState);
-    }
+  const handleBookmark = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!requireAuth()) return;
+    const next = !bookmarked;
+    setBookmarked(next);
+    try { await fetch(`/api/posts/${post.id}/bookmark`, { method: 'POST' }); onAction?.(); }
+    catch { setBookmarked(!next); }
   };
 
   const handleShare = async (e: React.MouseEvent) => {
     e.preventDefault();
     const url = `${window.location.origin}/post/${post.id}`;
-    await navigator.clipboard.writeText(url);
+    try { await navigator.clipboard.writeText(url); } catch {}
     setCopySuccess(true);
-    setTimeout(() => setCopySuccess(false), 2000);
+    setTimeout(() => setCopySuccess(false), 1800);
   };
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this thread?')) return;
-    try {
-      await fetch(`/api/posts/${post.id}`, { method: 'DELETE' });
-      if (onAction) onAction();
-    } catch {}
+    if (!confirm('Delete this post? This cannot be undone.')) return;
+    await fetch(`/api/posts/${post.id}`, { method: 'DELETE' });
+    onAction?.();
   };
 
   const handleReport = async () => {
-    const reason = prompt('Reason for reporting this thread:');
+    const reason = prompt('Reason for reporting this post:');
     if (!reason) return;
-    try {
-      await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ postId: post.id, reason }),
-      });
-      alert('Report submitted for moderation review.');
-    } catch {}
+    await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ postId: post.id, reason }) });
+    alert('Report submitted for moderation review.');
     setShowMenu(false);
   };
 
-  const isAuthor = currentUser?.id === post.authorId || currentUser?.role === 'admin';
-  const timeFormatted = new Date(post.createdAt).toLocaleDateString(undefined, {
-    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
-  });
+  const handleEditSave = async () => {
+    if (!editContent.trim() && !post.mediaUrl) return;
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/posts/${post.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: editContent }) });
+      if (res.ok) { setEditing(false); onAction?.(); }
+    } finally { setSavingEdit(false); }
+  };
+
+  const handleQuoteSubmit = async () => {
+    if (!quoteContent.trim()) return;
+    setSubmittingQuote(true);
+    try {
+      const res = await fetch('/api/posts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: quoteContent, quotePostId: post.id }) });
+      if (res.ok) { setQuoteContent(''); setQuoting(false); onAction?.(); }
+    } finally { setSubmittingQuote(false); }
+  };
+
+  const isAuthor = currentUser?.id === post.authorId;
+  const canDelete = isAuthor || currentUser?.role === 'admin';
+  const timeFormatted = formatTime(post.createdAt);
 
   return (
-    <div className="border-b border-border p-4 bg-surface hover:bg-hover/30 transition-colors relative">
+    <article className="border-b border-border/80 bg-surface/30 px-4 py-4 transition-colors hover:bg-hover/40">
       <div className="flex gap-3">
-        {/* Author Avatar */}
         <Link href={`/u/${post.author?.username}`} className="shrink-0">
-          <div className="w-9 h-9 rounded-full bg-surface-muted border border-border flex items-center justify-center font-bold text-xs text-text-primary overflow-hidden">
-            {post.author?.avatar ? (
-              <img src={post.author.avatar} alt={post.author.username} className="w-full h-full object-cover" />
-            ) : (
-              (post.author?.username || 'U').substring(0, 2).toUpperCase()
-            )}
+          <div className="h-10 w-10 overflow-hidden rounded-full border border-border bg-surface-muted text-xs font-semibold text-text-primary flex items-center justify-center">
+            {post.author?.avatar ? <img src={post.author.avatar} alt={post.author.username} className="h-full w-full object-cover" /> : initials(post.author?.displayName || post.author?.username)}
           </div>
         </Link>
 
-        {/* Content area */}
-        <div className="flex-1 min-w-0">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 truncate">
-              <Link href={`/u/${post.author?.username}`} className="font-semibold text-sm text-text-primary hover:underline truncate">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm">
+              <Link href={`/u/${post.author?.username}`} className="font-semibold text-text-primary hover:underline truncate">
                 {post.author?.displayName || post.author?.username}
               </Link>
-              <span className="text-xs text-text-muted truncate">@{post.author?.username}</span>
-              <span className="text-xs text-text-muted">·</span>
-              <span className="text-xs text-text-muted shrink-0">{timeFormatted}</span>
+              <span className="text-text-muted truncate">@{post.author?.username}</span>
+              <span className="text-text-faint">·</span>
+              <Link href={`/post/${post.id}`} className="text-text-muted hover:underline">{timeFormatted}</Link>
+              {post.editedAt && <span className="text-xs text-text-faint">(edited)</span>}
             </div>
 
-            <div className="relative">
-              <button
-                onClick={() => setShowMenu(!showMenu)}
-                className="p-1 rounded-full text-text-muted hover:text-text-primary hover:bg-hover transition-colors"
-              >
-                <MoreHorizontal size={16} />
+            <div className="relative shrink-0" ref={menuRef}>
+              <button onClick={() => setShowMenu(v => !v)} className="rounded-lg p-1.5 text-text-muted hover:bg-hover hover:text-text-primary" aria-label="Post options">
+                <MoreHorizontal size={17} />
               </button>
-
               {showMenu && (
-                <div className="absolute right-0 top-6 w-36 bg-surface border border-border rounded-xl shadow-lg py-1 z-20">
-                  {isAuthor && (
-                    <button
-                      onClick={handleDelete}
-                      className="w-full text-left px-3 py-2 text-xs text-danger font-medium hover:bg-hover flex items-center gap-2"
-                    >
-                      <Trash2 size={13} /> Delete
-                    </button>
+                <div className="absolute right-0 top-8 z-30 w-44 overflow-hidden rounded-xl border border-border bg-surface shadow-panel">
+                  {isAuthor && !post.parentPostId && (
+                    <button onClick={() => { setEditing(true); setShowMenu(false); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Pencil size={14} />Edit</button>
                   )}
-                  <button
-                    onClick={handleReport}
-                    className="w-full text-left px-3 py-2 text-xs text-text-primary hover:bg-hover flex items-center gap-2"
-                  >
-                    <Flag size={13} /> Report
-                  </button>
+                  <button onClick={() => { setQuoting(true); setShowMenu(false); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Quote size={14} />Quote</button>
+                  {canDelete && (
+                    <button onClick={handleDelete} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-danger hover:bg-danger-soft"><Trash2 size={14} />Delete</button>
+                  )}
+                  {!isAuthor && (
+                    <button onClick={handleReport} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Flag size={14} />Report</button>
+                  )}
                 </div>
               )}
             </div>
           </div>
 
-          {/* Post Text */}
-          <Link href={`/post/${post.id}`} className="block mt-1 text-[15px] leading-relaxed text-text-primary break-words whitespace-pre-wrap">
-            {post.content}
-          </Link>
+          {editing ? (
+            <div className="mt-2 space-y-2">
+              <textarea value={editContent} onChange={(e) => setEditContent(e.target.value)} maxLength={500} rows={3} className="input min-h-[96px] resize-y" />
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-text-muted">{500 - editContent.length}</span>
+                <div className="flex gap-2">
+                  <button onClick={() => { setEditing(false); setEditContent(post.content || ''); }} className="btn btn-ghost px-3 py-1.5">Cancel</button>
+                  <button onClick={handleEditSave} disabled={savingEdit} className="btn btn-primary px-3 py-1.5">{savingEdit ? 'Saving...' : 'Save'}</button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Link href={`/post/${post.id}`} className="mt-1 block whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text-primary">
+              {post.content}
+            </Link>
+          )}
 
-          {/* Media image */}
           {post.mediaUrl && (
-            <div className="mt-2.5 rounded-xl overflow-hidden border border-border max-w-lg">
-              <img src={post.mediaUrl} alt="Post media" className="w-full max-h-96 object-cover" />
+            <div className="mt-3 overflow-hidden rounded-2xl border border-border bg-surface-muted">
+              <img src={post.mediaUrl} alt="Post media" className="max-h-[480px] w-full object-cover" loading="lazy" />
             </div>
           )}
 
-          {/* Action Row */}
-          <div className="flex items-center gap-6 mt-3 text-text-secondary">
-            {/* Like */}
-            <button
-              onClick={handleLike}
-              className={`flex items-center gap-1.5 text-xs transition-colors ${liked ? 'text-danger' : 'hover:text-text-primary'}`}
-            >
-              <Heart size={18} className={liked ? 'fill-danger stroke-danger' : ''} />
-              <span>{likeCount > 0 ? likeCount : ''}</span>
-            </button>
-
-            {/* Reply */}
-            <Link href={`/post/${post.id}`} className="flex items-center gap-1.5 text-xs hover:text-text-primary transition-colors">
-              <MessageCircle size={18} />
-              <span>{post._count?.replies > 0 ? post._count.replies : ''}</span>
+          {post.quotePost && (
+            <Link href={`/post/${post.quotePost.id}`} className="mt-3 block rounded-2xl border border-border bg-surface-muted/40 p-3 hover:bg-hover/50">
+              <div className="flex items-center gap-2 text-xs text-text-muted">
+                <span className="font-semibold text-text-primary">{post.quotePost.author?.displayName || post.quotePost.author?.username}</span>
+                <span>@{post.quotePost.author?.username}</span>
+              </div>
+              <div className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm text-text-secondary">{post.quotePost.content}</div>
             </Link>
+          )}
 
-            {/* Repost */}
-            <button
-              onClick={handleRepost}
-              className={`flex items-center gap-1.5 text-xs transition-colors ${reposted ? 'text-text-primary font-bold' : 'hover:text-text-primary'}`}
-            >
-              <Repeat size={18} />
-              <span>{repostCount > 0 ? repostCount : ''}</span>
-            </button>
-
-            {/* Share */}
-            <button
-              onClick={handleShare}
-              className="flex items-center gap-1.5 text-xs hover:text-text-primary transition-colors"
-              title="Copy Link"
-            >
-              <Send size={18} />
-              {copySuccess && <span className="text-[11px] text-text-primary">Copied!</span>}
+          <div className="mt-3 flex items-center gap-1 text-text-muted">
+            <ActionBtn onClick={handleLike} active={liked} activeClass="text-danger bg-danger-soft/60" label="Like" count={likeCount}>
+              <Heart size={17} className={liked ? 'fill-current' : ''} />
+            </ActionBtn>
+            <Link href={`/post/${post.id}`} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-hover hover:text-text-primary transition-colors" aria-label="Reply">
+              <MessageCircle size={17} /><span>{post._count?.replies > 0 ? post._count.replies : ''}</span>
+            </Link>
+            <ActionBtn onClick={handleRepost} active={reposted} activeClass="text-success bg-success-soft/60" label="Repost" count={repostCount}>
+              <Repeat2 size={17} />
+            </ActionBtn>
+            <ActionBtn onClick={handleBookmark} active={bookmarked} activeClass="text-accent bg-accent-soft" label="Bookmark">
+              <Bookmark size={17} className={bookmarked ? 'fill-current' : ''} />
+            </ActionBtn>
+            <button onClick={handleShare} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-hover hover:text-text-primary transition-colors" aria-label="Copy link">
+              <Send size={17} />{copySuccess && <span className="text-xs text-accent-text">Copied</span>}
             </button>
           </div>
+
+          {quoting && (
+            <div className="mt-3 rounded-2xl border border-border bg-surface p-3">
+              <div className="mb-2 flex items-center justify-between text-sm font-medium text-text-primary">
+                <span>Quote post</span>
+                <button onClick={() => setQuoting(false)} className="rounded-md p-1 hover:bg-hover"><X size={14} /></button>
+              </div>
+              <textarea value={quoteContent} onChange={(e) => setQuoteContent(e.target.value)} maxLength={500} rows={3} placeholder="Add your perspective..." className="input min-h-[88px] resize-y" />
+              <div className="mt-2 flex justify-end gap-2">
+                <button onClick={() => setQuoting(false)} className="btn btn-ghost px-3 py-1.5">Cancel</button>
+                <button onClick={handleQuoteSubmit} disabled={submittingQuote || !quoteContent.trim()} className="btn btn-primary px-3 py-1.5">{submittingQuote ? 'Posting...' : 'Quote'}</button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </article>
   );
+}
+
+function ActionBtn({ onClick, active, activeClass, label, count, children }: any) {
+  return (
+    <button onClick={onClick} aria-label={label} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-hover hover:text-text-primary ${active ? activeClass : ''}`}>
+      {children}<span>{count > 0 ? count : ''}</span>
+    </button>
+  );
+}
+
+function initials(name?: string) {
+  if (!name) return 'U';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || 'U')).toUpperCase();
+}
+
+function formatTime(date: string) {
+  const d = new Date(date);
+  const now = Date.now();
+  const diff = Math.floor((now - d.getTime()) / 1000);
+  if (diff < 60) return 'now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+  if (diff < 604800) return `${Math.floor(diff / 86400)}d`;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }

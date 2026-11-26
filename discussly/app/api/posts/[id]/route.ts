@@ -11,11 +11,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     where: { id: id },
     include: {
       author: { select: { id: true, username: true, displayName: true, avatar: true } },
+      quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
       _count: { select: { likes: true, replies: true, reposts: true } },
       replies: {
         orderBy: { createdAt: 'asc' },
         include: {
           author: { select: { id: true, username: true, displayName: true, avatar: true } },
+          quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
           _count: { select: { likes: true, replies: true, reposts: true } },
           ...(user ? {
             likes: { where: { userId: user.id }, select: { id: true } },

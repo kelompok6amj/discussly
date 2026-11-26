@@ -1,9 +1,9 @@
 'use client';
-import React, { useEffect, useState } from 'react';
-import { MessageSquare, Send, ArrowLeft } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { MessageSquare, Send, ArrowLeft, Loader2, Plus, Search } from 'lucide-react';
 
 type OtherUser = { id: string; username: string; displayName: string; avatar: string | null };
-type Conversation = { id: string; updatedAt: string; otherUser: OtherUser | null; lastMessage: { content: string; senderId: string; createdAt: string } | null };
+type Conversation = { id: string; updatedAt: string; otherUser: OtherUser | null; lastMessage: { content: string; senderId: string; createdAt: string } | null; unreadCount?: number };
 type Msg = { id: string; content: string; createdAt: string; senderId: string; sender: OtherUser };
 
 export default function MessagesPage() {
@@ -13,92 +13,138 @@ export default function MessagesPage() {
   const [text, setText] = useState('');
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [me, setMe] = useState<string | null>(null);
+  const [showNew, setShowNew] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
-  async function loadMe() {
-    const r = await fetch('/api/auth/me', { cache: 'no-store' });
-    if (r.ok) { const d = await r.json(); setMe(d.user?.id || null); }
-  }
-  async function loadConversations() {
-    setLoading(true);
+  const loadMe = async () => { const r = await fetch('/api/auth/me', { cache: 'no-store' }); if (r.ok) { const d = await r.json(); setMe(d.user?.id || null); } };
+  const loadConversations = useCallback(async () => {
     const r = await fetch('/api/messages/conversations', { cache: 'no-store' });
     if (r.status === 401) { setError('Sign in to use messages.'); setConversations([]); setLoading(false); return; }
     const d = await r.json();
     setConversations(d.conversations || []);
     setLoading(false);
-  }
-  async function openConversation(c: Conversation) {
-    setActive(c); setError('');
+  }, []);
+
+  const openConversation = async (c: Conversation) => {
+    setActive(c); setError(''); setShowNew(false);
     const r = await fetch(`/api/messages/conversations/${c.id}`, { cache: 'no-store' });
     const d = await r.json();
     if (!r.ok) { setError(d.error || 'Failed to load conversation'); return; }
     setMessages(d.conversation?.messages || []);
-  }
-  async function startConversation(e: React.FormEvent) {
+    window.dispatchEvent(new Event('counts-changed'));
+    loadConversations();
+  };
+
+  const startConversation = async (e: React.FormEvent) => {
     e.preventDefault(); setError('');
     const r = await fetch('/api/messages/conversations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username }) });
     const d = await r.json();
     if (!r.ok) { setError(d.error || 'Failed to start conversation'); return; }
-    setUsername('');
+    setUsername(''); setShowNew(false);
     await loadConversations();
-    if (d.conversation) await openConversation({ id: d.conversation.id, updatedAt: new Date().toISOString(), otherUser: d.conversation.otherUser, lastMessage: null });
-  }
-  async function sendMessage(e: React.FormEvent) {
+    if (d.conversation) await openConversation({ id: d.conversation.id, updatedAt: new Date().toISOString(), otherUser: d.conversation.otherUser, lastMessage: null, unreadCount: 0 });
+  };
+
+  const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!active || !text.trim()) return;
+    if (!active || !text.trim() || sending) return;
+    setSending(true); setError('');
     const r = await fetch(`/api/messages/conversations/${active.id}/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text }) });
     const d = await r.json();
+    setSending(false);
     if (!r.ok) { setError(d.error || 'Failed to send'); return; }
     setMessages((m) => [...m, d.message]);
     setText('');
     loadConversations();
-  }
+  };
 
-  useEffect(() => { loadMe(); loadConversations(); }, []);
+  useEffect(() => { loadMe(); loadConversations(); }, [loadConversations]);
+  useEffect(() => { const t = setInterval(() => { loadConversations(); if (active) openConversation(active); }, 15000); return () => clearInterval(t); }, [active, loadConversations]); // eslint-disable-line
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   return (
-    <div className="min-h-screen">
-      <div className="sticky top-0 z-20 bg-surface/90 backdrop-blur-md border-b border-border flex items-center px-4 h-12 gap-2">
-        {active ? <button onClick={() => { setActive(null); setMessages([]); }} className="text-text-muted hover:text-text-primary"><ArrowLeft size={18} /></button> : <MessageSquare size={18} />}
-        <h1 className="font-bold text-sm text-text-primary">{active ? (active.otherUser?.displayName || 'Conversation') : 'Messages'}</h1>
+    <div className="min-h-screen flex flex-col">
+      <div className="sticky top-0 z-20 border-b border-border/80 bg-surface/85 backdrop-blur-xl px-4 sm:px-5 py-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {active ? (
+            <button onClick={() => { setActive(null); setMessages([]); loadConversations(); }} className="p-2 -ml-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-hover"><ArrowLeft size={18} /></button>
+          ) : <div className="h-9 w-9 rounded-xl bg-surface-muted flex items-center justify-center text-text-muted"><MessageSquare size={18} /></div>}
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-text-primary truncate">{active ? (active.otherUser?.displayName || 'Conversation') : 'Messages'}</h1>
+            <p className="text-sm text-text-muted truncate">{active ? `@${active.otherUser?.username}` : 'Direct conversations'}</p>
+          </div>
+        </div>
+        {!active && <button onClick={() => setShowNew(v => !v)} className="btn btn-primary px-3 py-2"><Plus size={15} />New</button>}
       </div>
-      <div className="p-4 flex flex-col gap-4">
-        {error && <div className="text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg p-2">{error}</div>}
-        {!active && (
-          <>
-            <form onSubmit={startConversation} className="flex gap-2">
-              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Start chat with username" className="flex-1 px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-primary" />
-              <button className="px-3 py-2 rounded-lg bg-text-primary text-surface text-sm font-semibold">Start</button>
+
+      {error && <div className="mx-4 mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>}
+
+      {!active && (
+        <div className="p-4 sm:p-5 space-y-4">
+          {showNew && (
+            <form onSubmit={startConversation} className="card p-4 flex gap-2">
+              <div className="relative flex-1">
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+                <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username to message" className="input pl-9" />
+              </div>
+              <button className="btn btn-primary">Start</button>
             </form>
-            {loading ? <div className="text-sm text-text-muted">Loading...</div> : conversations.length === 0 ? <div className="text-sm text-text-muted">No conversations yet.</div> : (
-              <div className="flex flex-col gap-2">
+          )}
+          {loading ? <div className="flex justify-center py-12 text-text-muted"><Loader2 size={22} className="animate-spin" /></div>
+            : conversations.length === 0 ? (
+              <div className="px-6 py-16 text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-muted text-text-muted"><MessageSquare size={24} /></div>
+                <h2 className="font-semibold text-text-primary">No messages yet</h2>
+                <p className="mt-2 text-sm text-text-muted">Start a conversation with someone on Discussly.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
                 {conversations.map((c) => (
-                  <button key={c.id} onClick={() => openConversation(c)} className="text-left p-3 rounded-xl border border-border bg-surface hover:bg-hover">
-                    <div className="text-sm font-semibold text-text-primary">{c.otherUser?.displayName || 'Unknown'} <span className="text-text-muted font-normal">@{c.otherUser?.username}</span></div>
-                    <div className="text-xs text-text-muted truncate">{c.lastMessage?.content || 'No messages yet'}</div>
+                  <button key={c.id} onClick={() => openConversation(c)} className="w-full text-left card p-4 hover:bg-hover/40 transition-colors flex items-center gap-3">
+                    <div className="h-11 w-11 rounded-full bg-surface-muted border border-border overflow-hidden flex items-center justify-center text-xs font-semibold shrink-0">
+                      {c.otherUser?.avatar ? <img src={c.otherUser.avatar} alt="" className="w-full h-full object-cover" /> : c.otherUser?.username?.slice(0,2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm font-semibold text-text-primary truncate">{c.otherUser?.displayName} <span className="text-text-muted font-normal">@{c.otherUser?.username}</span></div>
+                        {c.lastMessage && <div className="text-[11px] text-text-faint shrink-0">{new Date(c.lastMessage.createdAt).toLocaleDateString()}</div>}
+                      </div>
+                      <div className="text-sm text-text-muted truncate mt-0.5">{c.lastMessage?.content || 'No messages yet'}</div>
+                    </div>
+                    {!!c.unreadCount && c.unreadCount > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-accent text-white text-[11px] font-bold flex items-center justify-center">{c.unreadCount}</span>}
                   </button>
                 ))}
               </div>
             )}
-          </>
-        )}
-        {active && (
-          <>
-            <div className="flex flex-col gap-2 min-h-[50vh]">
-              {messages.map((m) => {
-                const mine = m.senderId === me;
-                return <div key={m.id} className={`max-w-[85%] p-2 rounded-xl text-sm ${mine ? 'self-end bg-text-primary text-surface' : 'self-start bg-surface border border-border text-text-primary'}`}>{m.content}</div>;
-              })}
-              {messages.length === 0 && <div className="text-sm text-text-muted">No messages yet. Say hello.</div>}
-            </div>
-            <form onSubmit={sendMessage} className="sticky bottom-0 flex gap-2 bg-bg py-2">
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message" className="flex-1 px-3 py-2 rounded-lg border border-border bg-surface text-sm text-text-primary" />
-              <button className="px-3 py-2 rounded-lg bg-text-primary text-surface text-sm font-semibold inline-flex items-center gap-1"><Send size={14} />Send</button>
-            </form>
-          </>
-        )}
-      </div>
+        </div>
+      )}
+
+      {active && (
+        <div className="flex-1 flex flex-col">
+          <div className="flex-1 p-4 sm:p-5 space-y-3 overflow-y-auto">
+            {messages.length === 0 && <div className="text-center py-12 text-sm text-text-muted">No messages yet. Say hello.</div>}
+            {messages.map((m) => {
+              const mine = m.senderId === me;
+              return (
+                <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${mine ? 'bg-text-primary text-background rounded-br-md' : 'bg-surface-muted border border-border/60 text-text-primary rounded-bl-md'}`}>
+                    <div className="whitespace-pre-wrap break-words">{m.content}</div>
+                    <div className={`mt-1 text-[10px] ${mine ? 'text-background/70' : 'text-text-faint'}`}>{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
+          <form onSubmit={sendMessage} className="sticky bottom-0 border-t border-border/80 bg-surface/90 backdrop-blur-xl p-4 flex gap-2">
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message..." className="input flex-1" maxLength={1000} />
+            <button disabled={sending || !text.trim()} className="btn btn-primary px-4"><Send size={15} />{sending ? '' : 'Send'}</button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

@@ -22,19 +22,29 @@ export async function GET() {
       take: 30,
     });
 
-    const conversations = parts.map((p) => {
+    const conversationsRaw = parts.map((p) => {
       const c = p.conversation;
       const other = c.participants.find((x) => x.userId !== user.id)?.user || null;
       const last = c.messages[0] || null;
       return {
         id: c.id,
         updatedAt: c.updatedAt,
+        myLastReadAt: p.lastReadAt,
         otherUser: other && !other.isSuspended ? { id: other.id, username: other.username, displayName: other.displayName, avatar: other.avatar } : null,
         lastMessage: last ? { id: last.id, content: last.content, senderId: last.senderId, createdAt: last.createdAt } : null,
       };
     }).filter((c) => c.otherUser);
 
-    return NextResponse.json({ conversations }, { headers: { 'Cache-Control': 'no-store' } });
+    // compute unread counts per conversation (lightweight: check last message vs lastReadAt)
+    const unreadCounts = await Promise.all(conversationsRaw.map(async (c) => {
+      const where: any = { conversationId: c.id, senderId: { not: user.id } };
+      if (c.myLastReadAt) where.createdAt = { gt: c.myLastReadAt };
+      return prisma.directMessage.count({ where });
+    }));
+    const conversations = conversationsRaw.map((c, i) => ({ ...c, unreadCount: unreadCounts[i] }));
+    const unreadCount = conversations.reduce((s, c) => s + (c.unreadCount || 0), 0);
+
+    return NextResponse.json({ conversations, unreadCount }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err: unknown) {
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
   }

@@ -3,31 +3,21 @@ import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { safeErrorMessage } from '@/lib/security';
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ username: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ username: string }> }) {
   try {
     const { username } = await params;
+    const { searchParams } = new URL(req.url);
+    const tab = (searchParams.get('tab') || 'posts').toLowerCase();
+    const cursor = searchParams.get('cursor') || undefined;
+    const limit = Math.min(30, Math.max(1, Number(searchParams.get('limit') || 20)));
     const currentUser = await getCurrentUser();
     const uname = username.toLowerCase();
 
     const user = await prisma.user.findUnique({
       where: { username: uname },
       select: {
-        id: true, username: true, displayName: true, bio: true, avatar: true, website: true, createdAt: true, isSuspended: true,
+        id: true, username: true, displayName: true, bio: true, avatar: true, banner: true, website: true, createdAt: true, isSuspended: true,
         _count: { select: { followers: true, following: true, posts: true } },
-        posts: {
-          where: { parentPostId: null },
-          orderBy: { createdAt: 'desc' },
-          take: 30,
-          include: {
-            author: { select: { id: true, username: true, displayName: true, avatar: true } },
-            _count: { select: { likes: true, replies: true, reposts: true } },
-            ...(currentUser ? {
-              likes: { where: { userId: currentUser.id }, select: { id: true } },
-              reposts: { where: { userId: currentUser.id }, select: { id: true } },
-              bookmarks: { where: { userId: currentUser.id }, select: { id: true } },
-            } : {}),
-          },
-        },
       },
     });
 
@@ -36,28 +26,73 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ use
     }
 
     let isFollowing = false;
+    let isBlocked = false;
     if (currentUser && currentUser.id !== user.id) {
-      const f = await prisma.follow.findUnique({
-        where: { followerId_followingId: { followerId: currentUser.id, followingId: user.id } },
-        select: { id: true },
-      });
+      const [f, b] = await Promise.all([
+        prisma.follow.findUnique({ where: { followerId_followingId: { followerId: currentUser.id, followingId: user.id } }, select: { id: true } }),
+        prisma.block.findFirst({ where: { OR: [{ blockerId: currentUser.id, blockedId: user.id }, { blockerId: user.id, blockedId: currentUser.id }] }, select: { id: true, blockerId: true } }),
+      ]);
       isFollowing = !!f;
+      isBlocked = !!b;
     }
 
-    const formattedPosts = user.posts.map((p: any) => ({
-      ...p,
-      isLiked: currentUser ? p.likes?.length > 0 : false,
-      isReposted: currentUser ? p.reposts?.length > 0 : false,
-      isBookmarked: currentUser ? p.bookmarks?.length > 0 : false,
-    }));
+    const where: any = { authorId: user.id };
+    if (tab === 'replies') where.parentPostId = { not: null };
+    else if (tab === 'media') { where.parentPostId = null; where.mediaUrl = { not: null }; }
+    else if (tab === 'likes') {
+      // handled separately
+    } else { where.parentPostId = null; }
+
+    let posts: any[] = [];
+    let nextCursor: string | null = null;
+    if (tab === 'likes') {
+      const likes = await prisma.like.findMany({
+        where: { userId: user.id, post: { author: { isSuspended: false } } },
+        orderBy: { createdAt: 'desc' },
+        take: limit + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        include: {
+          post: {
+            include: {
+              author: { select: { id: true, username: true, displayName: true, avatar: true } },
+              quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
+              _count: { select: { likes: true, replies: true, reposts: true } },
+              ...(currentUser ? { likes: { where: { userId: currentUser.id }, select: { id: true } }, reposts: { where: { userId: currentUser.id }, select: { id: true } }, bookmarks: { where: { userId: currentUser.id }, select: { id: true } } } : {}),
+            },
+          },
+        },
+      });
+      const hasMore = likes.length > limit;
+      const slice = hasMore ? likes.slice(0, limit) : likes;
+      posts = slice.map(l => formatPost(l.post, currentUser?.id));
+      nextCursor = hasMore ? slice[slice.length - 1].id : null;
+    } else {
+      const rows = await prisma.post.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        include: {
+          author: { select: { id: true, username: true, displayName: true, avatar: true } },
+          quotePost: { include: { author: { select: { id: true, username: true, displayName: true, avatar: true } } } },
+          _count: { select: { likes: true, replies: true, reposts: true } },
+          ...(currentUser ? { likes: { where: { userId: currentUser.id }, select: { id: true } }, reposts: { where: { userId: currentUser.id }, select: { id: true } }, bookmarks: { where: { userId: currentUser.id }, select: { id: true } } } : {}),
+        },
+      });
+      const hasMore = rows.length > limit;
+      const slice = hasMore ? rows.slice(0, limit) : rows;
+      posts = slice.map(p => formatPost(p, currentUser?.id));
+      nextCursor = hasMore ? slice[slice.length - 1].id : null;
+    }
+
     const { isSuspended: _s, ...safeUser } = user;
-
-    const cacheHeader = currentUser
-      ? { 'Cache-Control': 'no-store, no-cache, must-revalidate' }
-      : { 'Cache-Control': 'public, max-age=30, s-maxage=30' };
-
-    return NextResponse.json({ user: { ...safeUser, posts: formattedPosts }, isFollowing }, { headers: cacheHeader });
+    const cacheHeader = currentUser ? { 'Cache-Control': 'no-store, no-cache, must-revalidate' } : { 'Cache-Control': 'public, max-age=30, s-maxage=30' };
+    return NextResponse.json({ user: { ...safeUser, posts }, isFollowing, isBlocked, nextCursor }, { headers: cacheHeader });
   } catch (err: unknown) {
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
+}
+
+function formatPost(p: any, currentUserId?: string) {
+  return { ...p, isLiked: currentUserId ? (p.likes?.length ?? 0) > 0 : false, isReposted: currentUserId ? (p.reposts?.length ?? 0) > 0 : false, isBookmarked: currentUserId ? (p.bookmarks?.length ?? 0) > 0 : false };
 }
