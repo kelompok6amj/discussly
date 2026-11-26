@@ -32,3 +32,8 @@ These files are **version-controlled remediation artifacts** prepared from VPS d
 
 ## Deployment gate
 All production mutations require: explicit owner approval, backup freshness check, isolated validation, rollback readiness, and post-deploy verification.
+## Telemetry collector (approval-gated)
+- \scripts/collect_telemetry.sh\ - allowlisted read-only snapshot collector, writes atomic JSON + bounded history
+- \systemd/discussly-telemetry.service\ / \discussly-telemetry.timer\ - 60s schedule, unprivileged user, strict systemd hardening
+- App reads \INFRA_SNAPSHOT_PATH\ / \INFRA_HISTORY_PATH\ if present; falls back to live best-effort collection
+

@@ -190,6 +190,28 @@ function overallHealth(metrics: Metric[]) {
   return 'ok';
 }
 
+const SNAPSHOT_PATH = process.env.INFRA_SNAPSHOT_PATH || '/var/lib/discussly/infra-snapshot.json';
+const HISTORY_PATH = process.env.INFRA_HISTORY_PATH || '/var/lib/discussly/infra-history.json';
+
+async function readSnapshot() {
+  try {
+    const raw = await fs.readFile(SNAPSHOT_PATH, 'utf8');
+    const data = JSON.parse(raw);
+    const collectedAt = data?.collectedAt ? new Date(data.collectedAt).getTime() : 0;
+    const ageMs = Date.now() - collectedAt;
+    return { data, ageMs, ok: ageMs < 5 * 60_000 };
+  } catch { return null; }
+}
+
+async function readHistory() {
+  try {
+    const raw = await fs.readFile(HISTORY_PATH, 'utf8');
+    const data = JSON.parse(raw);
+    if (Array.isArray(data)) return data.slice(-60);
+    return [];
+  } catch { return []; }
+}
+
 export async function GET() {
   const user = await getCurrentUser();
   if (!user || user.role !== 'admin') {
@@ -197,17 +219,36 @@ export async function GET() {
   }
 
   try {
+    const snapshot = await readSnapshot();
+    const history = await readHistory();
+    if (snapshot?.data) {
+      const payload = {
+        ...snapshot.data,
+        source: 'snapshot',
+        snapshotAgeMs: snapshot.ageMs,
+        stale: !snapshot.ok,
+        history,
+        limitations: Array.isArray(snapshot.data.limitations) ? snapshot.data.limitations : [],
+      };
+      if (!payload.stale) return NextResponse.json(payload, { headers: { 'Cache-Control': 'no-store' } });
+      // stale snapshot: fall through to live collection but keep history
+      payload.note = 'Snapshot stale; showing live best-effort collection';
+    }
+
     const [cpu, memory, disk, uptime, services, haproxy, varnish, memcached, postgres, tls, backup, waf, exposure] = await Promise.all([
       getCpu(), getMemory(), getDisk(), getUptime(), getServices(), getHaproxy(), getVarnish(), getMemcached(), getPostgres(), getTls(), getBackup(), getWaf(), getExposure(),
     ]);
 
     const architecture = buildArchitecture(services);
-    // enrich backup node status
     const backupNode = architecture.find(n => n.id === 'backup');
     if (backupNode) backupNode.status = backup.state === 'ok' ? 'active' : backup.state === 'degraded' ? 'degraded' : backup.state;
 
     const payload = {
       collectedAt: nowIso(),
+      source: 'live',
+      snapshotAgeMs: null,
+      stale: false,
+      history,
       overall: overallHealth([cpu, memory, disk, services, haproxy, varnish, memcached, postgres, tls, backup, waf]),
       host: { hostname: os.hostname(), platform: os.platform(), release: os.release(), arch: os.arch() },
       overview: { cpu, memory, disk, uptime },
