@@ -10,6 +10,8 @@ export default function MessagesPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [active, setActive] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [text, setText] = useState('');
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(true);
@@ -34,8 +36,22 @@ export default function MessagesPage() {
     const d = await r.json();
     if (!r.ok) { setError(d.error || 'Failed to load conversation'); return; }
     setMessages(d.conversation?.messages || []);
+    setNextCursor(d.conversation?.nextCursor || null);
     window.dispatchEvent(new Event('counts-changed'));
     loadConversations();
+  };
+
+  const loadOlder = async () => {
+    if (!active || !nextCursor || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const r = await fetch(`/api/messages/conversations/${active.id}?before=${encodeURIComponent(nextCursor)}`, { cache: 'no-store' });
+      const d = await r.json();
+      if (r.ok) {
+        setMessages(prev => [...(d.conversation?.messages || []), ...prev]);
+        setNextCursor(d.conversation?.nextCursor || null);
+      }
+    } finally { setLoadingOlder(false); }
   };
 
   const startConversation = async (e: React.FormEvent) => {
@@ -70,7 +86,7 @@ export default function MessagesPage() {
       <div className="sticky top-0 z-20 border-b border-border/80 bg-surface/85 backdrop-blur-xl px-4 sm:px-5 py-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           {active ? (
-            <button onClick={() => { setActive(null); setMessages([]); loadConversations(); }} className="p-2 -ml-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-hover"><ArrowLeft size={18} /></button>
+            <button onClick={() => { setActive(null); setMessages([]); setNextCursor(null); loadConversations(); }} className="p-2 -ml-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-hover"><ArrowLeft size={18} /></button>
           ) : <div className="h-9 w-9 rounded-xl bg-surface-muted flex items-center justify-center text-text-muted"><MessageSquare size={18} /></div>}
           <div className="min-w-0">
             <h1 className="text-lg font-bold text-text-primary truncate">{active ? (active.otherUser?.displayName || 'Conversation') : 'Messages'}</h1>
@@ -125,6 +141,7 @@ export default function MessagesPage() {
       {active && (
         <div className="flex-1 flex flex-col">
           <div className="flex-1 p-4 sm:p-5 space-y-3 overflow-y-auto">
+            {nextCursor && <div className="flex justify-center"><button onClick={loadOlder} disabled={loadingOlder} className="btn btn-secondary px-3 py-1.5 text-xs">{loadingOlder ? 'Loading...' : 'Load older messages'}</button></div>}
             {messages.length === 0 && <div className="text-center py-12 text-sm text-text-muted">No messages yet. Say hello.</div>}
             {messages.map((m) => {
               const mine = m.senderId === me;
