@@ -20,11 +20,11 @@
 | Phase | Status | Notes | Evidence |
 |---|---|---|---|
 | 0 Discovery & Baseline | DONE (initial) | Repo mapped, branch created, VPS read-only baseline/configs captured, Phase 0 docs created; some evidence needs clean recapture due pty artifacts | `docs/v2/BASELINE.md`, `docs/v2/DISCOVERY.md`, `docs/v2/GAP_ANALYSIS.md`, `docs/v2/evidence/` |
-| 1 Application overhaul | IN PROGRESS | Next 15.5.29 upgrade, async cookies/route params fixes, TS build gate restored, post edit sets editedAt, API hardening from prior commit verified building | build pass (`npm run build`), `tsc --noEmit` clean |
-| 2 Design system/UI/UX | PENDING |  |  |
-| 3 Infrastructure overhaul | PENDING |  |  |
-| 4 Infrastructure Command Center | PENDING | Flagship P1 after critical foundations |  |
-| 5 Testing & validation | PENDING |  |  |
+| 1 Application overhaul | IN PROGRESS (major sprint) | Feed cursor/infinite scroll, quote repost, edit UI, bookmark, search/explore+hashtags+trending, notifications mark-read/unread, profile banner/avatar/tabs/followers/following/block, DM unread/polish, settings sessions, admin stats/reports/users/posts/audit | build pass, tsc clean |
+| 2 Design system/UI/UX | IN PROGRESS | New token system, layout shell, Sidebar/BottomNav, PostCard/Composer, major pages restyled; more polish needed | visual consistency pass pending |
+| 3 Infrastructure overhaul | ARTIFACTS PREPARED | `infrastructure_v2/` configs/scripts exist; not deployed; functional integration validation pending | repo artifacts |
+| 4 Infrastructure Command Center | IN PROGRESS | Real read-only telemetry endpoint/UI exists; needs collector hardening, topology interactivity, history/explicit staleness coverage | `/admin/infrastructure` |
+| 5 Testing & validation | IN PROGRESS | Vitest 8 passing baseline; build/typecheck pass; feature tests still insufficient for release | `npm run build`, `vitest run` |
 | 6 Deployment engineering | PENDING |  |  |
 | 7 Documentation/academic delivery | PENDING |  |  |
 | 8 Release gates | PENDING |  |  |
