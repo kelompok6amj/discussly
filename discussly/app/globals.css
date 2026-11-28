@@ -3,23 +3,23 @@
 @tailwind utilities;
 
 :root {
-  --bg: #F7F8FA;
-  --background: #F7F8FA;
+  --bg: #FAFAFA;
+  --background: #FAFAFA;
   --surface: #FFFFFF;
-  --surface-muted: #F1F3F5;
+  --surface-muted: #F5F5F5;
   --surface-elevated: #FFFFFF;
-  --hover: #F3F4F6;
-  --active: #EBEDF0;
-  --border: #E5E7EB;
-  --border-strong: #D1D5DB;
-  --text-primary: #111827;
-  --text-secondary: #4B5563;
+  --hover: rgba(0, 0, 0, 0.04);
+  --active: rgba(0, 0, 0, 0.08);
+  --border: rgba(0, 0, 0, 0.10);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --text-primary: #000000;
+  --text-secondary: #3F434A;
   --text-muted: #6B7280;
   --text-faint: #9CA3AF;
-  --btn-primary: #111827;
+  --btn-primary: #2563EB;
   --btn-primary-text: #FFFFFF;
   --accent: #2563EB;
-  --accent-soft: #EFF6FF;
+  --accent-soft: rgba(37, 99, 235, 0.12);
   --accent-text: #1D4ED8;
   --danger: #DC2626;
   --danger-soft: #FEF2F2;
@@ -31,26 +31,27 @@
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
   --radius: 16px;
+  --overlay: rgba(0, 0, 0, 0.4);
 }
 
 .dark {
-  --bg: #0B0F14;
-  --background: #0B0F14;
-  --surface: #121821;
-  --surface-muted: #18212C;
-  --surface-elevated: #16202B;
-  --hover: #1A2430;
-  --active: #223041;
-  --border: #243142;
-  --border-strong: #33475F;
-  --text-primary: #F3F6FA;
-  --text-secondary: #C2CDD8;
-  --text-muted: #91A0AF;
-  --text-faint: #6B7C8D;
-  --btn-primary: #F3F6FA;
-  --btn-primary-text: #0B0F14;
-  --accent: #60A5FA;
-  --accent-soft: rgba(96, 165, 250, 0.12);
+  --bg: #000000;
+  --background: #000000;
+  --surface: #0A0A0A;
+  --surface-muted: #16181C;
+  --surface-elevated: #14171B;
+  --hover: rgba(255, 255, 255, 0.06);
+  --active: rgba(255, 255, 255, 0.10);
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text-primary: #F5F5F5;
+  --text-secondary: #C9CDD4;
+  --text-muted: #8A8F99;
+  --text-faint: #63676F;
+  --btn-primary: #3B82F6;
+  --btn-primary-text: #FFFFFF;
+  --accent: #3B82F6;
+  --accent-soft: rgba(59, 130, 246, 0.15);
   --accent-text: #93C5FD;
   --danger: #F87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
@@ -61,6 +62,7 @@
   --ring: rgba(96, 165, 250, 0.4);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --overlay: rgba(0, 0, 0, 0.6);
 }
 
 * { box-sizing: border-box; }

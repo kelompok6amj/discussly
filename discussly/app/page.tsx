@@ -1,6 +1,5 @@
 'use client';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import PostComposer from '@/components/PostComposer';
 import PostCard from '@/components/PostCard';
 import { Loader2, Sparkles, Users } from 'lucide-react';
 
@@ -53,22 +52,17 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-border/80 bg-surface/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur-xl">
         <div className="px-4 pt-4 pb-0 sm:px-5">
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-text-primary">Home</h1>
-              <p className="text-sm text-text-muted">Your conversation feed</p>
-            </div>
+            <h1 className="text-xl font-bold tracking-tight text-text-primary">Home</h1>
           </div>
-          <div className="mt-4 flex gap-1">
+          <div className="mt-3 flex gap-1">
             <TabBtn active={tab === 'forYou'} onClick={() => setTab('forYou')} icon={<Sparkles size={15} />}>For you</TabBtn>
             <TabBtn active={tab === 'following'} onClick={() => setTab('following')} icon={<Users size={15} />}>Following</TabBtn>
           </div>
         </div>
       </header>
-
-      {currentUser && <PostComposer onPostCreated={() => fetchPosts(true)} />}
 
       {error && (
         <div className="mx-4 mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger flex items-center justify-between gap-3">
@@ -114,7 +108,7 @@ export default function HomePage() {
 
 function TabBtn({ active, onClick, icon, children }: any) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${active ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>
+    <button onClick={onClick} className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${active ? 'border-accent text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>
       {icon}{children}
     </button>
   );
