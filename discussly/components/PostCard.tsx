@@ -7,10 +7,10 @@ type PostCardProps = {
   post: any;
   currentUser?: any;
   onAction?: () => void;
-  showReplyLine?: boolean;
+  showThreadLine?: boolean;
 };
 
-export default function PostCard({ post, currentUser, onAction }: PostCardProps) {
+export default function PostCard({ post, currentUser, onAction, showThreadLine }: PostCardProps) {
   const [liked, setLiked] = useState(post.isLiked || false);
   const [likeCount, setLikeCount] = useState(post._count?.likes || 0);
   const [reposted, setReposted] = useState(post.isReposted || false);
@@ -122,41 +122,45 @@ export default function PostCard({ post, currentUser, onAction }: PostCardProps)
   const timeFormatted = formatTime(post.createdAt);
 
   return (
-    <article className="border-b border-border/80 bg-surface/30 px-4 py-4 transition-colors hover:bg-hover/40">
+    <article className="relative border-b border-border/80 px-4 py-3 transition-colors hover:bg-hover/30">
       <div className="flex gap-3">
-        <Link href={`/u/${post.author?.username}`} className="shrink-0">
-          <div className="h-10 w-10 overflow-hidden rounded-full border border-border bg-surface-muted text-xs font-semibold text-text-primary flex items-center justify-center">
-            {post.author?.avatar ? <img src={post.author.avatar} alt={post.author.username} className="h-full w-full object-cover" /> : initials(post.author?.displayName || post.author?.username)}
-          </div>
-        </Link>
+        <div className="relative shrink-0">
+          <Link href={`/u/${post.author?.username}`}>
+            <div className="h-10 w-10 overflow-hidden rounded-full border border-border bg-surface-muted text-xs font-semibold text-text-primary flex items-center justify-center">
+              {post.author?.avatar ? <img src={post.author.avatar} alt={post.author.username} className="h-full w-full object-cover" /> : initials(post.author?.displayName || post.author?.username)}
+            </div>
+          </Link>
+          {showThreadLine && <div aria-hidden className="absolute left-1/2 top-[46px] bottom-[-14px] w-[2px] -translate-x-1/2 bg-border" />}
+        </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm">
-              <Link href={`/u/${post.author?.username}`} className="font-semibold text-text-primary hover:underline truncate">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px]">
+              <Link href={`/u/${post.author?.username}`} className="truncate font-semibold text-text-primary hover:underline">
                 {post.author?.displayName || post.author?.username}
               </Link>
-              <span className="text-text-muted truncate">@{post.author?.username}</span>
-              <span className="text-text-faint">·</span>
-              <Link href={`/post/${post.id}`} className="text-text-muted hover:underline">{timeFormatted}</Link>
+              <span className="truncate text-text-muted">{timeFormatted}</span>
               {post.editedAt && <span className="text-xs text-text-faint">(edited)</span>}
             </div>
 
             <div className="relative shrink-0" ref={menuRef}>
-              <button onClick={() => setShowMenu(v => !v)} className="rounded-lg p-1.5 text-text-muted hover:bg-hover hover:text-text-primary" aria-label="Post options">
+              <button onClick={() => setShowMenu(v => !v)} className="rounded-full p-1.5 text-text-muted hover:bg-hover hover:text-text-primary" aria-label="Post options">
                 <MoreHorizontal size={17} />
               </button>
               {showMenu && (
-                <div className="absolute right-0 top-8 z-30 w-44 overflow-hidden rounded-xl border border-border bg-surface shadow-panel">
+                <div className="absolute right-0 top-8 z-30 w-44 overflow-hidden rounded-2xl border border-border bg-surface py-1 shadow-panel">
                   {isAuthor && !post.parentPostId && (
-                    <button onClick={() => { setEditing(true); setShowMenu(false); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Pencil size={14} />Edit</button>
+                    <button onClick={() => { setEditing(true); setShowMenu(false); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Pencil size={15} />Edit</button>
                   )}
-                  <button onClick={() => { setQuoting(true); setShowMenu(false); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Quote size={14} />Quote</button>
+                  <button onClick={() => { setQuoting(true); setShowMenu(false); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Quote size={15} />Quote</button>
+                  <button onClick={handleBookmark} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-hover">
+                    <Bookmark size={15} className={bookmarked ? 'fill-current' : ''} />{bookmarked ? 'Remove bookmark' : 'Bookmark'}
+                  </button>
                   {canDelete && (
-                    <button onClick={handleDelete} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-danger hover:bg-danger-soft"><Trash2 size={14} />Delete</button>
+                    <button onClick={handleDelete} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-danger hover:bg-danger-soft"><Trash2 size={15} />Delete</button>
                   )}
                   {!isAuthor && (
-                    <button onClick={handleReport} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Flag size={14} />Report</button>
+                    <button onClick={handleReport} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-hover"><Flag size={15} />Report</button>
                   )}
                 </div>
               )}
@@ -169,13 +173,13 @@ export default function PostCard({ post, currentUser, onAction }: PostCardProps)
               <div className="flex items-center justify-between">
                 <span className="text-xs text-text-muted">{500 - editContent.length}</span>
                 <div className="flex gap-2">
-                  <button onClick={() => { setEditing(false); setEditContent(post.content || ''); }} className="btn btn-ghost px-3 py-1.5">Cancel</button>
-                  <button onClick={handleEditSave} disabled={savingEdit} className="btn btn-primary px-3 py-1.5">{savingEdit ? 'Saving...' : 'Save'}</button>
+                  <button onClick={() => { setEditing(false); setEditContent(post.content || ''); }} className="btn btn-ghost rounded-full px-3 py-1.5">Cancel</button>
+                  <button onClick={handleEditSave} disabled={savingEdit} className="btn btn-primary rounded-full px-3 py-1.5">{savingEdit ? 'Saving...' : 'Save'}</button>
                 </div>
               </div>
             </div>
           ) : (
-            <Link href={`/post/${post.id}`} className="mt-1 block whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text-primary">
+            <Link href={`/post/${post.id}`} className="mt-0.5 block whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text-primary">
               {post.content}
             </Link>
           )}
@@ -196,20 +200,17 @@ export default function PostCard({ post, currentUser, onAction }: PostCardProps)
             </Link>
           )}
 
-          <div className="mt-3 flex items-center gap-1 text-text-muted">
-            <ActionBtn onClick={handleLike} active={liked} activeClass="text-danger bg-danger-soft/60" label="Like" count={likeCount}>
+          <div className="mt-2 flex items-center gap-1 text-text-muted">
+            <ActionBtn onClick={handleLike} active={liked} activeClass="text-accent" label="Like" count={likeCount}>
               <Heart size={17} className={liked ? 'fill-current' : ''} />
             </ActionBtn>
-            <Link href={`/post/${post.id}`} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-hover hover:text-text-primary transition-colors" aria-label="Reply">
+            <Link href={`/post/${post.id}`} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm hover:bg-hover hover:text-text-primary transition-colors" aria-label="Reply">
               <MessageCircle size={17} /><span>{post._count?.replies > 0 ? post._count.replies : ''}</span>
             </Link>
-            <ActionBtn onClick={handleRepost} active={reposted} activeClass="text-success bg-success-soft/60" label="Repost" count={repostCount}>
-              <Repeat2 size={17} />
+            <ActionBtn onClick={handleRepost} active={reposted} activeClass="text-text-primary" label="Repost" count={repostCount}>
+              <Repeat2 size={17} className={reposted ? 'fill-current' : ''} />
             </ActionBtn>
-            <ActionBtn onClick={handleBookmark} active={bookmarked} activeClass="text-accent bg-accent-soft" label="Bookmark">
-              <Bookmark size={17} className={bookmarked ? 'fill-current' : ''} />
-            </ActionBtn>
-            <button onClick={handleShare} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-hover hover:text-text-primary transition-colors" aria-label="Copy link">
+            <button onClick={handleShare} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm hover:bg-hover hover:text-text-primary transition-colors" aria-label="Copy link">
               <Send size={17} />{copySuccess && <span className="text-xs text-accent-text">Copied</span>}
             </button>
           </div>
@@ -220,10 +221,10 @@ export default function PostCard({ post, currentUser, onAction }: PostCardProps)
                 <span>Quote post</span>
                 <button onClick={() => setQuoting(false)} className="rounded-md p-1 hover:bg-hover"><X size={14} /></button>
               </div>
-              <textarea value={quoteContent} onChange={(e) => setQuoteContent(e.target.value)} maxLength={500} rows={3} placeholder="Add your perspective..." className="input min-h-[88px] resize-y" />
+              <textarea value={quoteContent} onChange={(e) => setQuoteContent(e.target.value)} maxLength={500} rows={3} placeholder="Tambahkan pendapatmu..." className="input min-h-[88px] resize-y" />
               <div className="mt-2 flex justify-end gap-2">
-                <button onClick={() => setQuoting(false)} className="btn btn-ghost px-3 py-1.5">Cancel</button>
-                <button onClick={handleQuoteSubmit} disabled={submittingQuote || !quoteContent.trim()} className="btn btn-primary px-3 py-1.5">{submittingQuote ? 'Posting...' : 'Quote'}</button>
+                <button onClick={() => setQuoting(false)} className="btn btn-ghost rounded-full px-3 py-1.5">Cancel</button>
+                <button onClick={handleQuoteSubmit} disabled={submittingQuote || !quoteContent.trim()} className="btn btn-primary rounded-full px-3 py-1.5">{submittingQuote ? 'Posting...' : 'Quote'}</button>
               </div>
             </div>
           )}
@@ -235,7 +236,7 @@ export default function PostCard({ post, currentUser, onAction }: PostCardProps)
 
 function ActionBtn({ onClick, active, activeClass, label, count, children }: any) {
   return (
-    <button onClick={onClick} aria-label={label} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-hover hover:text-text-primary ${active ? activeClass : ''}`}>
+    <button onClick={onClick} aria-label={label} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm transition-colors hover:bg-hover hover:text-text-primary ${active ? activeClass : ''}`}>
       {children}<span>{count > 0 ? count : ''}</span>
     </button>
   );

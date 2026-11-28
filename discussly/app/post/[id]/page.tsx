@@ -68,9 +68,9 @@ export default function PostDetailPage() {
             <div className="flex-1">
               <textarea placeholder={`Reply to @${post.author?.username}...`} rows={3} maxLength={500} value={replyText} onChange={(e) => setReplyText(e.target.value)}
                 className="w-full bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none resize-none" />
-              <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                <span className="text-xs text-text-muted">{500 - replyText.length}</span>
-                <button type="submit" disabled={submitting || !replyText.trim()} className="btn btn-primary px-4 py-2"><Send size={14} />{submitting ? 'Replying...' : 'Reply'}</button>
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-border/60">
+                <span className="text-xs text-text-muted mr-auto">{500 - replyText.length}</span>
+                <button type="submit" disabled={submitting || !replyText.trim()} className="btn btn-primary rounded-full px-4 py-2"><Send size={14} />{submitting ? 'Replying...' : 'Reply'}</button>
               </div>
             </div>
           </div>
@@ -80,7 +80,9 @@ export default function PostDetailPage() {
       )}
 
       <div>
-        {post.replies?.length > 0 ? post.replies.map((reply: any) => <PostCard key={reply.id} post={reply} currentUser={currentUser} onAction={fetchPost} />) : (
+        {post.replies?.length > 0 ? post.replies.map((reply: any, i: number, arr: any[]) => (
+          <PostCard key={reply.id} post={reply} currentUser={currentUser} onAction={fetchPost} showThreadLine={i < arr.length - 1} />
+        )) : (
           <div className="px-6 py-14 text-center text-sm text-text-muted">No replies yet. Start the conversation.</div>
         )}
       </div>
