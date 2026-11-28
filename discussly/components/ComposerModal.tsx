@@ -44,7 +44,6 @@ export default function ComposerModal({ open, onClose, onPostCreated }: Composer
         </div>
         <div className="p-2">
           <PostComposer
-            compact
             placeholder="Ada apa hari ini?"
             onPostCreated={() => { onPostCreated?.(); onClose(); }}
           />
