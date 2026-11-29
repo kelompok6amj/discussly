@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import PostCard from '@/components/PostCard';
 import { Search as SearchIcon, Loader2, TrendingUp, Hash, Users, FileText } from 'lucide-react';
+import VerifiedBadge from '@/components/VerifiedBadge';
+import { isVerified } from '@/lib/verified';
 
 type Tab = 'all' | 'posts' | 'people' | 'hashtags';
 
@@ -99,7 +101,7 @@ export default function SearchPage() {
                     {u.avatar ? <img src={u.avatar} alt={u.username} className="h-full w-full object-cover" /> : u.username.slice(0,2).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-text-primary truncate">{u.displayName}</div>
+                    <div className="flex items-center gap-1 text-sm font-semibold text-text-primary truncate">{u.displayName}{isVerified(u.username) && <VerifiedBadge />}</div>
                     <div className="text-xs text-text-muted truncate">@{u.username}{u.bio ? ` · ${u.bio}` : ''}</div>
                   </div>
                 </Link>
