@@ -24,9 +24,12 @@ describe('isVerified', () => {
     expect(isVerified('')).toBe(false);
   });
 
-  it('allowlist contains exactly the 8 public figures', () => {
-    expect(VERIFIED_USERNAMES).toHaveLength(8);
+  it('allowlist contains all 39 verified accounts', () => {
+    expect(VERIFIED_USERNAMES).toHaveLength(39);
     expect(VERIFIED_USERNAMES).toContain('anies');
     expect(VERIFIED_USERNAMES).toContain('ganjar');
+    expect(VERIFIED_USERNAMES).toContain('tulus');
+    expect(VERIFIED_USERNAMES).toContain('kompas');
+    expect(VERIFIED_USERNAMES).toContain('gojek');
   });
 });
