@@ -2,6 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Heart, MessageCircle, Repeat2, Send, MoreHorizontal, Trash2, Flag, Bookmark, Pencil, Quote, X } from 'lucide-react';
+import VerifiedBadge from './VerifiedBadge';
+import { isVerified } from '@/lib/verified';
 
 type PostCardProps = {
   post: any;
@@ -139,6 +141,7 @@ export default function PostCard({ post, currentUser, onAction, showThreadLine }
               <Link href={`/u/${post.author?.username}`} className="truncate font-semibold text-text-primary hover:underline">
                 {post.author?.displayName || post.author?.username}
               </Link>
+              {isVerified(post.author?.username) && <VerifiedBadge />}
               <span className="truncate text-text-muted">{timeFormatted}</span>
               {post.editedAt && <span className="text-xs text-text-faint">(edited)</span>}
             </div>

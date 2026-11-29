@@ -4,6 +4,8 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import PostCard from '@/components/PostCard';
 import { Loader2, Calendar, Link2, MapPin, Edit3, ShieldBan, ShieldCheck, Camera, X } from 'lucide-react';
+import VerifiedBadge from '@/components/VerifiedBadge';
+import { isVerified } from '@/lib/verified';
 
 type Tab = 'posts' | 'replies' | 'media' | 'reposts';
 
@@ -126,7 +128,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="mt-4">
-          <h1 className="text-xl font-bold text-text-primary">{profile.displayName}</h1>
+          <h1 className="flex items-center gap-1.5 text-xl font-bold text-text-primary">{profile.displayName}{isVerified(profile.username) && <VerifiedBadge className="h-[18px] w-[18px]" />}</h1>
           <div className="text-sm text-text-muted">@{profile.username}</div>
           {profile.bio && <p className="mt-3 text-[15px] leading-relaxed text-text-primary whitespace-pre-wrap">{profile.bio}</p>}
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-text-muted">
