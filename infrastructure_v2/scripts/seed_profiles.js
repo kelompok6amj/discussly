@@ -54,18 +54,20 @@ async function main() {
   console.log(`PHASE1_VIPS=${Object.keys(vipIds).length}`);
 
   // ---- Phase 2: create filler accounts in batches of 5000
+  // Usernames MUST match plan names exactly (synth_000000..synth_NNNNNN),
+  // otherwise Phase 3 lookups miss and follower targets fall short.
   const plan = buildFollowPlan(VIP_TARGETS);
-  const fillerCount = plan.fillerCount;
+  const planNames = Object.keys(plan.perFiller);
+  const fillerCount = planNames.length;
   const BATCH = 5000;
-  const fillerIds = [];
   for (let start = 0; start < fillerCount; start += BATCH) {
     const end = Math.min(start + BATCH, fillerCount);
     const rows = [];
     for (let i = start; i < end; i++) {
-      const suffix = String(100000 + i).slice(-6);
+      const uname = planNames[i];
       rows.push({
-        username: `synth_${suffix}`,
-        email: `synth_${suffix}@example.id`,
+        username: uname,
+        email: `${uname}@example.id`,
         passwordHash: FILLER_HASH,
         displayName: fillerName(i),
         bio: null,
@@ -75,13 +77,12 @@ async function main() {
     const res = await p.user.createMany({ data: rows, skipDuplicates: true });
     console.log(`PHASE2_USERS_BATCH start=${start} created=${res.count}`);
   }
-  // Fetch back filler ids (all synth_* users)
+  // Fetch back filler ids (all synth_* users, exact plan names)
   const fillers = await p.user.findMany({
     where: { username: { startsWith: 'synth_' } },
     select: { id: true, username: true },
   });
-  for (const f of fillers) fillerIds.push(f.id);
-  console.log(`PHASE2_TOTAL_FILLERS=${fillerIds.length}`);
+  console.log(`PHASE2_TOTAL_FILLERS=${fillers.length}`);
 
   // ---- Phase 3: Follows per plan (batches of 5000)
   const followRows = [];
@@ -94,7 +95,8 @@ async function main() {
       if (vid) followRows.push({ followerId: fid, followingId: vid });
     }
   }
-  console.log(`PHASE3_FOLLOW_ROWS=${followRows.length}`);
+  const fillerIds = fillers.map(f => f.id);
+  console.log(`PHASE3_FOLLOW_ROWS_PLANNED=${followRows.length}`);
   for (let i = 0; i < followRows.length; i += BATCH) {
     const chunk = followRows.slice(i, i + BATCH);
     const res = await p.follow.createMany({ data: chunk, skipDuplicates: true });
@@ -177,7 +179,7 @@ async function main() {
     if (!r.parent) continue;
     const existing = await p.post.findFirst({ where: { authorId: r.authorId, content: r.content }, select: { id: true } });
     if (existing) { replyCount++; continue; }
-    await p.post.create({ data: { content: r.content, authorId: r.authorId, parentId: r.parent } });
+    await p.post.create({ data: { content: r.content, authorId: r.authorId, parentPostId: r.parent } });
     replyCount++;
   }
   console.log(`PHASE7_REPLIES=${replyCount}`);
