@@ -1,6 +1,7 @@
 'use client';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import PostCard from '@/components/PostCard';
+import RightColumn from '@/components/RightColumn';
 import { Loader2, Sparkles, Users } from 'lucide-react';
 
 export default function HomePage() {
@@ -52,63 +53,68 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur-xl">
-        <div className="px-4 pt-4 pb-0 sm:px-5">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-bold tracking-tight text-text-primary">Home</h1>
-          </div>
-          <div className="mt-3 flex gap-1">
-            <TabBtn active={tab === 'forYou'} onClick={() => setTab('forYou')} icon={<Sparkles size={15} />}>For you</TabBtn>
-            <TabBtn active={tab === 'following'} onClick={() => setTab('following')} icon={<Users size={15} />}>Following</TabBtn>
-          </div>
-        </div>
-      </header>
-
-      {error && (
-        <div className="mx-4 mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger flex items-center justify-between gap-3">
-          <span>{error}</span>
-          <button onClick={() => fetchPosts(true)} className="font-semibold underline">Retry</button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="p-4 space-y-4">
-          {[1,2,3].map(i => (
-            <div key={i} className="flex gap-3 py-2">
-              <div className="skeleton h-10 w-10 rounded-full" />
-              <div className="flex-1 space-y-2">
-                <div className="skeleton h-4 w-40" />
-                <div className="skeleton h-4 w-full" />
-                <div className="skeleton h-4 w-3/4" />
+      <div className="mx-auto flex w-full max-w-[1020px] justify-center">
+        <div className="min-w-0 flex-1 border-x border-border/60">
+          <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur-xl">
+            <div className="px-4 pt-4 pb-4 sm:px-5">
+              <div className="flex items-center justify-between">
+                <h1 className="text-xl font-bold tracking-tight text-text-primary">Home</h1>
+              </div>
+              <div className="mt-3 inline-flex rounded-full bg-surface-muted p-1">
+                <TabPill active={tab === 'forYou'} onClick={() => setTab('forYou')} icon={<Sparkles size={14} />}>Untuk kamu</TabPill>
+                <TabPill active={tab === 'following'} onClick={() => setTab('following')} icon={<Users size={14} />}>Mengikuti</TabPill>
               </div>
             </div>
-          ))}
+          </header>
+
+          {error && (
+            <div className="mx-4 mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger flex items-center justify-between gap-3">
+              <span>{error}</span>
+              <button onClick={() => fetchPosts(true)} className="font-semibold underline">Retry</button>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="p-4 space-y-4">
+              {[1,2,3].map(i => (
+                <div key={i} className="flex gap-3 py-2">
+                  <div className="skeleton h-10 w-10 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <div className="skeleton h-4 w-40" />
+                    <div className="skeleton h-4 w-full" />
+                    <div className="skeleton h-4 w-3/4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : posts.length === 0 ? (
+            <div className="px-6 py-20 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-muted text-text-muted">
+                {tab === 'following' ? <Users size={24} /> : <Sparkles size={24} />}
+              </div>
+              <h2 className="text-base font-semibold text-text-primary">{tab === 'following' ? 'Feed mengikuti masih sepi' : 'Belum ada postingan'}</h2>
+              <p className="mt-2 text-sm text-text-muted max-w-sm mx-auto">
+                {tab === 'following' ? 'Ikuti beberapa akun untuk melihat unggahan mereka di sini.' : 'Jadilah yang pertama memulai percakapan.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              {posts.map((post) => <PostCard key={post.id} post={post} currentUser={currentUser} onAction={() => fetchPosts(true)} />)}
+              <div ref={sentinelRef} />
+              {loadingMore && <div className="flex justify-center py-6 text-text-muted"><Loader2 size={20} className="animate-spin" /></div>}
+              {!nextCursor && posts.length > 0 && <div className="py-8 text-center text-xs text-text-faint">Kamu sudah melihat semuanya.</div>}
+            </>
+          )}
         </div>
-      ) : posts.length === 0 ? (
-        <div className="px-6 py-20 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-muted text-text-muted">
-            {tab === 'following' ? <Users size={24} /> : <Sparkles size={24} />}
-          </div>
-          <h2 className="text-base font-semibold text-text-primary">{tab === 'following' ? 'Your following feed is quiet' : 'No posts yet'}</h2>
-          <p className="mt-2 text-sm text-text-muted max-w-sm mx-auto">
-            {tab === 'following' ? 'Follow people to see their latest threads here.' : 'Be the first to start a conversation.'}
-          </p>
-        </div>
-      ) : (
-        <>
-          {posts.map((post) => <PostCard key={post.id} post={post} currentUser={currentUser} onAction={() => fetchPosts(true)} />)}
-          <div ref={sentinelRef} />
-          {loadingMore && <div className="flex justify-center py-6 text-text-muted"><Loader2 size={20} className="animate-spin" /></div>}
-          {!nextCursor && posts.length > 0 && <div className="py-8 text-center text-xs text-text-faint">You're all caught up.</div>}
-        </>
-      )}
+        <RightColumn />
+      </div>
     </div>
   );
 }
 
-function TabBtn({ active, onClick, icon, children }: any) {
+function TabPill({ active, onClick, icon, children }: any) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${active ? 'border-accent text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>
+    <button onClick={onClick} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all ${active ? 'bg-[var(--btn-primary)] text-[var(--btn-primary-text)] shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>
       {icon}{children}
     </button>
   );
