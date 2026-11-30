@@ -124,7 +124,7 @@ export default function PostCard({ post, currentUser, onAction, showThreadLine }
   const timeFormatted = formatTime(post.createdAt);
 
   return (
-    <article className="relative border-b border-border/80 px-4 py-3 transition-colors hover:bg-hover/30">
+    <article className="glow-hover relative border-b border-border/80 px-4 py-3 transition-colors hover:bg-hover/30">
       <div className="flex gap-3">
         <div className="relative shrink-0">
           <Link href={`/u/${post.author?.username}`}>
