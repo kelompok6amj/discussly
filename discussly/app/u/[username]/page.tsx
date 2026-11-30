@@ -105,7 +105,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen">
-      <div className="h-36 sm:h-44 bg-gradient-to-br from-surface-muted via-surface to-accent-soft/30 border-b border-border/80 relative overflow-hidden">
+      <div className="h-36 sm:h-44 banner-gradient border-b border-border/80 relative overflow-hidden">
         {profile.banner && <img src={profile.banner} alt="" className="absolute inset-0 w-full h-full object-cover" />}
       </div>
       <div className="px-4 sm:px-5 pb-4 border-b border-border/80 bg-surface/20">
@@ -172,7 +172,7 @@ export default function ProfilePage() {
 
       <div className="flex border-b border-border/80 bg-surface/20 px-2 sm:px-4">
         {(['posts', 'replies', 'media', 'reposts'] as Tab[]).map(t => (
-          <button key={t} onClick={() => setTab(t)} className={`flex-1 py-3 text-sm font-medium border-b-2 capitalize ${tab === t ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} className={`flex-1 py-3 text-sm font-medium border-b-2 capitalize transition-colors ${tab === t ? 'border-[var(--accent)] text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>{t}</button>
         ))}
       </div>
 

@@ -68,15 +68,26 @@ export default function SearchPage() {
           <input type="text" placeholder="Search people, posts, or #hashtags" value={query} onChange={(e) => setQuery(e.target.value)}
             className="input pl-10 pr-4 py-3 bg-surface-muted/60" />
         </div>
-        <div className="mt-3 flex gap-1 overflow-x-auto">
+        <div className="mt-3 inline-flex rounded-full bg-surface-muted p-1">
           {(['all', 'posts', 'people', 'hashtags'] as Tab[]).map(t => (
-            <button key={t} onClick={() => setTab(t)} className={`px-3 py-2.5 text-sm font-medium border-b-2 capitalize whitespace-nowrap ${tab === t ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>{t}</button>
+            <button key={t} onClick={() => setTab(t)} className={`px-3.5 py-1.5 text-[13px] font-semibold capitalize whitespace-nowrap rounded-full transition-all ${tab === t ? 'bg-[var(--btn-primary)] text-[var(--btn-primary-text)] shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>{t}</button>
           ))}
         </div>
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16 text-text-muted"><Loader2 size={22} className="animate-spin" /></div>
+        <div className="p-4 space-y-4">
+          {[1,2,3].map(i => (
+            <div key={i} className="flex gap-3 py-2">
+              <div className="skeleton h-10 w-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <div className="skeleton h-4 w-32" />
+                <div className="skeleton h-4 w-full" />
+                <div className="skeleton h-4 w-2/3" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <div>
           {isDiscover && <div className="px-4 sm:px-5 py-4 flex items-center gap-2 text-sm font-semibold text-text-primary"><TrendingUp size={16} />Trending now</div>}
