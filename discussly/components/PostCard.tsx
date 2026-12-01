@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Heart, MessageCircle, Repeat2, Send, MoreHorizontal, Trash2, Flag, Bookmark, Pencil, Quote, X } from 'lucide-react';
 import VerifiedBadge from './VerifiedBadge';
+import RichText from './RichText';
 import { isVerified } from '@/lib/verified';
 
 type PostCardProps = {
@@ -183,7 +184,7 @@ export default function PostCard({ post, currentUser, onAction, showThreadLine }
             </div>
           ) : (
             <Link href={`/post/${post.id}`} className="mt-0.5 block whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text-primary">
-              {post.content}
+              <RichText text={post.content} />
             </Link>
           )}
 
@@ -199,7 +200,7 @@ export default function PostCard({ post, currentUser, onAction, showThreadLine }
                 <span className="font-semibold text-text-primary">{post.quotePost.author?.displayName || post.quotePost.author?.username}</span>
                 <span>@{post.quotePost.author?.username}</span>
               </div>
-              <div className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm text-text-secondary">{post.quotePost.content}</div>
+              <div className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm text-text-secondary"><RichText text={post.quotePost.content} /></div>
             </Link>
           )}
 
