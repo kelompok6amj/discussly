@@ -42,6 +42,7 @@ export default function NotificationsPage() {
       case 'REPOST': return <div className={`${cls} bg-success-soft text-success`}><Repeat2 size={16} /></div>;
       case 'FOLLOW': return <div className={`${cls} bg-surface-muted text-text-primary`}><UserPlus size={16} /></div>;
       case 'QUOTE': return <div className={`${cls} bg-warning-soft text-warning`}><Quote size={16} /></div>;
+      case 'MENTION': return <div className={`${cls} bg-accent-soft text-accent`}><span className="text-[11px] font-bold">@</span></div>;
       default: return <div className={`${cls} bg-surface-muted text-text-primary`}><Bell size={16} /></div>;
     }
   };
@@ -54,6 +55,7 @@ export default function NotificationsPage() {
       case 'REPOST': return <><span className="font-semibold">{name}</span> reposted your post</>;
       case 'FOLLOW': return <><span className="font-semibold">{name}</span> started following you</>;
       case 'QUOTE': return <><span className="font-semibold">{name}</span> quoted your post</>;
+      case 'MENTION': return <><span className="font-semibold">{name}</span> mentioned you</>;
       default: return <><span className="font-semibold">{name}</span> interacted with you</>;
     }
   };

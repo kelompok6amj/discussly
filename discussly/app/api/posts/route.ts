@@ -139,6 +139,23 @@ export async function POST(req: NextRequest) {
 
     await cacheDel('public_feed_v2');
     await cacheDel('public_feed'); // legacy key
+
+    // Notify @mentions (dedup, excludes self/reply-parent author overlap handled by type)
+    const mentioned = Array.from(
+      new Set((content.match(/@[a-zA-Z0-9_]{3,30}/g) || []).map(m => m.slice(1).toLowerCase()))
+    ).filter(u => u !== user.username);
+    if (mentioned.length) {
+      const users = await prisma.user.findMany({
+        where: { username: { in: mentioned }, isSuspended: false },
+        select: { id: true },
+      });
+      if (users.length) {
+        await prisma.notification.createMany({
+          data: users.map(u => ({ userId: u.id, actorId: user.id, type: 'MENTION', postId: post.id })),
+        }).catch(() => {});
+      }
+    }
+
     return NextResponse.json({ post: formatPost(post, user.id, []) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err: unknown) {
     return NextResponse.json({ error: safeErrorMessage(err, 'Error creating post') }, { status: 500 });
