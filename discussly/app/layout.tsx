@@ -1,12 +1,32 @@
 import './globals.css';
-import Sidebar from '@/components/Sidebar';
-import BottomNav from '@/components/BottomNav';
-import ComposerModal from '@/components/ComposerModal';
-import LayoutClient from '@/components/LayoutClient';
+import { Crimson_Pro, Lato, Spline_Sans_Mono } from 'next/font/google';
+import AppShell from '@/components/AppShell';
+
+const crimsonPro = Crimson_Pro({
+  variable: '--font-display',
+  subsets: ['latin'],
+  weight: ['400', '600', '700'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+});
+
+const lato = Lato({
+  variable: '--font-body',
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  display: 'swap',
+});
+
+const splineSansMono = Spline_Sans_Mono({
+  variable: '--font-mono',
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+});
 
 export const metadata = {
-  title: 'Discussly — Where conversations find their depth',
-  description: 'A modern social discussion platform for thoughtful threads, communities, and real-time conversation.',
+  title: 'Discussly: Where conversations find their depth',
+  description: 'Forum kampus Universitas Gadjah Mada. Tempat ngobrol kampus dan Indonesia, dari trending topik sampai tugas kuliah.',
 };
 
 export default function RootLayout({
@@ -15,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="id" className={`${crimsonPro.variable} ${lato.variable} ${splineSansMono.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -23,16 +43,8 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="bg-background text-text-primary min-h-screen antialiased">
-        <LayoutClient>
-          <Sidebar />
-          <div className="min-h-screen md:pl-[76px]">
-            <main className="mx-auto min-h-screen w-full max-w-[640px] border-x border-border/80 bg-surface/40 pb-20 md:pb-8">
-              {children}
-            </main>
-          </div>
-          <BottomNav />
-        </LayoutClient>
+      <body className="bg-background font-body text-text-primary min-h-screen antialiased">
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

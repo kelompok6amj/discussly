@@ -35,10 +35,10 @@ export default function ComposerModal({ open, onClose, onPostCreated }: Composer
       aria-modal="true"
       aria-label="Buat post baru"
     >
-      <div ref={panelRef} className="w-full max-w-[560px] rounded-2xl border border-border bg-surface shadow-panel overflow-hidden">
+      <div ref={panelRef} className="w-full max-w-[480px] rounded-lg border border-border bg-surface-elevated overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <span className="text-sm font-semibold text-text-primary">Post baru</span>
-          <button onClick={onClose} className="rounded-full p-1.5 text-text-muted hover:bg-hover hover:text-text-primary" aria-label="Tutup">
+          <span className="font-headline text-title-lg text-text-primary">Post baru</span>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-text-muted hover:bg-hover hover:text-text-primary" aria-label="Tutup">
             <X size={18} />
           </button>
         </div>

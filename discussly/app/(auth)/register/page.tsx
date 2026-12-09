@@ -32,71 +32,84 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
-      <div className="w-full max-w-sm flex flex-col gap-6">
-        <div className="flex flex-col items-center text-center gap-2">
-          <div className="w-12 h-12 rounded-full bg-text-primary text-background flex items-center justify-center font-black text-2xl tracking-tighter">
-            @
-          </div>
-          <h1 className="text-xl font-bold text-text-primary">Create your Discussly account</h1>
-          <p className="text-xs text-text-muted">Enter your details to get started</p>
-        </div>
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
+      <div className="w-full max-w-[440px]">
+        <p className="font-mono text-mono-sm tabular-nums text-text-muted">Bulaksumur</p>
+        <h1 className="mt-1 font-display text-display-lg text-text-primary">Daftar</h1>
+        <p className="mt-1.5 font-body text-body-md text-text-secondary">
+          Buat akun baru untuk mulai menulis utas dan mengikuti diskusi kampus UGM.
+        </p>
 
         {error && (
-          <div className="text-xs text-danger font-medium bg-danger/10 p-3 rounded-xl text-center">
+          <div className="mt-4 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <input
-            type="text"
-            required
-            placeholder="Username (e.g. john_doe)"
-            value={username}
-            onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-            className="w-full px-4 py-3 text-sm rounded-xl bg-surface-muted border border-border text-text-primary placeholder:text-text-muted outline-none focus:border-text-primary transition-colors"
-          />
-          <input
-            type="text"
-            required
-            placeholder="Display Name"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            className="w-full px-4 py-3 text-sm rounded-xl bg-surface-muted border border-border text-text-primary placeholder:text-text-muted outline-none focus:border-text-primary transition-colors"
-          />
-          <input
-            type="email"
-            required
-            placeholder="Email address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-3 text-sm rounded-xl bg-surface-muted border border-border text-text-primary placeholder:text-text-muted outline-none focus:border-text-primary transition-colors"
-          />
-          <input
-            type="password"
-            required
-            placeholder="Password (min. 8 characters)"
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-3 text-sm rounded-xl bg-surface-muted border border-border text-text-primary placeholder:text-text-muted outline-none focus:border-text-primary transition-colors"
-          />
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="register-display-name" className="font-label text-label-md text-text-primary">Nama lengkap</label>
+            <input
+              id="register-display-name"
+              type="text"
+              required
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              className="input"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="register-username" className="font-label text-label-md text-text-primary">Nama pengguna</label>
+            <input
+              id="register-username"
+              type="text"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+              className="input"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="register-email" className="font-label text-label-md text-text-primary">Email</label>
+            <input
+              id="register-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="input"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="register-password" className="font-label text-label-md text-text-primary">Kata sandi</label>
+            <input
+              id="register-password"
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input"
+            />
+            <p className="font-body text-body-sm text-text-muted">Minimal 8 karakter.</p>
+          </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 mt-2 rounded-xl text-sm font-semibold bg-btn-primary text-btn-primary-text hover:opacity-90 disabled:opacity-50 transition-opacity"
+            className="btn btn-primary w-full py-3"
           >
-            {loading ? 'Creating account...' : 'Sign Up'}
+            {loading ? 'Membuat akun...' : 'Buat akun'}
           </button>
         </form>
 
-        <div className="text-center text-xs text-text-secondary">
-          Already have an account?{' '}
+        <p className="mt-5 text-center font-body text-body-sm text-text-secondary">
+          Sudah punya akun?{' '}
           <Link href="/login" className="font-semibold text-text-primary hover:underline">
-            Log in
+            Masuk di sini
           </Link>
-        </div>
+        </p>
+
+        <p className="mt-8 text-center font-body text-body-sm text-text-faint">© Discussly 2026 · Berdiskusi dengan bertanggung jawab</p>
       </div>
     </div>
   );

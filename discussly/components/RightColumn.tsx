@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { TrendingUp, UserPlus, Sparkles } from 'lucide-react';
 import VerifiedBadge from './VerifiedBadge';
 import { isVerified } from '@/lib/verified';
 
@@ -12,17 +11,37 @@ type SidebarData = {
   stats: { totalUsers: number; totalPosts: number };
 };
 
-const fmt = (n: number) => n >= 1000000 ? `${(n / 1000000).toFixed(1)} jt` : n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)} rb` : String(n);
+function initials(name?: string) {
+  const parts = (name || 'U').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || 'U')).toUpperCase();
+}
 
 export default function RightColumn() {
   const [data, setData] = useState<SidebarData | null>(null);
   const [followed, setFollowed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/meta/sidebar', { cache: 'no-store' })
-      .then(r => r.json())
-      .then((d: SidebarData) => setData(d))
-      .catch(() => {});
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (!r.ok || !d || typeof d !== 'object') throw new Error('sidebar unavailable');
+        return d as SidebarData;
+      })
+      .then((d) => {
+        if (cancelled) return;
+        // Never trust the payload shape: an error payload ({ error }) must
+        // not reach the render below — normalize to safe defaults instead.
+        setData({
+          trending: Array.isArray(d.trending) ? d.trending : [],
+          suggested: Array.isArray(d.suggested) ? d.suggested : [],
+          stats: d.stats && typeof d.stats.totalUsers === 'number' && typeof d.stats.totalPosts === 'number'
+            ? d.stats
+            : { totalUsers: 0, totalPosts: 0 },
+        });
+      })
+      .catch(() => { if (!cancelled) setData(null); });
+    return () => { cancelled = true; };
   }, []);
 
   const follow = async (username: string) => {
@@ -37,34 +56,31 @@ export default function RightColumn() {
   if (!data) return null;
 
   return (
-    <aside className="hidden xl:block w-[320px] shrink-0 px-5 py-3 space-y-4">
+    <aside className="hidden lg:block w-[320px] shrink-0 px-5 py-3 space-y-4">
       {/* Welcome panel */}
-      <div className="rounded-2xl border border-border bg-surface-elevated p-4 transition-colors hover:border-[var(--border-strong)]">
-        <h3 className="flex items-center gap-2 text-[15px] font-bold text-text-primary">
-          <Sparkles size={16} className="text-[var(--accent)]" />
+      <div className="rounded-lg border border-border bg-surface-elevated p-4">
+        <h2 className="font-headline text-title-lg text-text-primary">
           Selamat datang di Discussly
-        </h3>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
-          Tempat ngobrol kampus &amp; Indonesia — dari trending topik sampai tugas kuliah.
+        </h2>
+        <p className="mt-1.5 font-body text-body-sm leading-relaxed text-text-secondary">
+          Tempat ngobrol kampus &amp; Indonesia, dari trending topik sampai tugas kuliah.
         </p>
-        <div className="mt-3 flex gap-5">
-          <div><b className="block text-[15px] text-text-primary">{fmt(data.stats.totalUsers)}</b><span className="text-[11px] text-text-muted">anggota</span></div>
-          <div><b className="block text-[15px] text-text-primary">{fmt(data.stats.totalPosts)}</b><span className="text-[11px] text-text-muted">postingan</span></div>
-        </div>
+        <p className="mt-3 font-mono text-mono-sm tabular-nums text-text-muted">
+          {data.stats.totalUsers} anggota · {data.stats.totalPosts} postingan
+        </p>
       </div>
 
       {/* Trending */}
       {data.trending.length > 0 && (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-4 transition-colors hover:border-[var(--border-strong)]">
-          <h3 className="flex items-center gap-2 text-[15px] font-bold text-text-primary">
-            <TrendingUp size={16} className="text-[var(--accent)]" />
+        <div className="rounded-lg border border-border bg-surface-elevated p-4">
+          <h2 className="font-headline text-title-lg text-text-primary">
             Yang sedang nge-trend
-          </h3>
+          </h2>
           <div className="mt-1">
             {data.trending.map(t => (
-              <Link key={t.tag} href={`/search?q=${encodeURIComponent(t.tag)}`} className="-mx-2 block rounded-lg px-2 py-2 transition-colors hover:bg-[var(--hover)]">
-                <div className="text-[13.5px] font-bold text-text-primary">{t.tag}</div>
-                <div className="text-[11.5px] text-text-muted">{t.count} post</div>
+              <Link key={t.tag} href={`/search?q=${encodeURIComponent(t.tag)}`} className="block rounded-lg px-2 py-2 transition-colors duration-state-change hover:bg-hover">
+                <div className="font-label text-label-md text-text-primary">{t.tag}</div>
+                <div className="font-mono text-mono-sm tabular-nums text-text-muted">{t.count} post</div>
               </Link>
             ))}
           </div>
@@ -73,28 +89,27 @@ export default function RightColumn() {
 
       {/* Suggestions */}
       {data.suggested.length > 0 && (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-4 transition-colors hover:border-[var(--border-strong)]">
-          <h3 className="flex items-center gap-2 text-[15px] font-bold text-text-primary">
-            <UserPlus size={16} className="text-[var(--accent)]" />
+        <div className="rounded-lg border border-border bg-surface-elevated p-4">
+          <h2 className="font-headline text-title-lg text-text-primary">
             Rekomendasi untukmu
-          </h3>
+          </h2>
           <div className="mt-2 space-y-1">
             {data.suggested.map(u => (
               <div key={u.id} className="flex items-center gap-2.5 py-1">
-                <Link href={`/u/${u.username}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[12px] font-bold text-text-primary">
-                  {u.avatar ? <img src={u.avatar} alt={u.username} className="h-full w-full rounded-full object-cover" /> : u.displayName.slice(0, 1).toUpperCase()}
+                <Link href={`/u/${u.username}`} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-text-primary font-mono text-mono-sm text-background">
+                  {u.avatar ? <img src={u.avatar} alt={u.username} className="h-full w-full object-cover" /> : initials(u.displayName)}
                 </Link>
                 <Link href={`/u/${u.username}`} className="min-w-0 flex-1 leading-tight">
-                  <div className="flex items-center gap-1 truncate text-[13px] font-bold text-text-primary">
+                  <div className="flex items-center gap-1 truncate font-label text-label-md text-text-primary">
                     <span className="truncate">{u.displayName}</span>
                     {isVerified(u.username) && <VerifiedBadge />}
                   </div>
-                  <div className="truncate text-[11.5px] text-text-muted">@{u.username} · {fmt(u.followers)} pengikut</div>
+                  <div className="truncate font-mono text-mono-sm tabular-nums text-text-muted">@{u.username} · {u.followers} pengikut</div>
                 </Link>
                 {followed.has(u.username) ? (
-                  <span className="rounded-full border border-border px-3 py-1 text-[11.5px] font-bold text-text-muted">Diikuti</span>
+                  <span className="rounded-lg border border-border px-3 py-1 font-label text-label-md text-text-muted">Diikuti</span>
                 ) : (
-                  <button onClick={() => follow(u.username)} className="rounded-full bg-[var(--btn-primary)] px-3.5 py-1 text-[11.5px] font-bold text-[var(--btn-primary-text)] transition-opacity hover:opacity-90">
+                  <button onClick={() => follow(u.username)} className="rounded-lg border border-border px-3 py-1 font-label text-label-md text-text-primary transition-colors duration-state-change hover:bg-hover">
                     Ikut
                   </button>
                 )}
@@ -104,7 +119,7 @@ export default function RightColumn() {
         </div>
       )}
 
-      <p className="px-2 text-[11px] text-text-faint">© Discussly 2026 · Disclose responsibly</p>
+      <p className="px-2 font-body text-body-sm text-text-faint">© Discussly 2026 · Berdiskusi dengan bertanggung jawab</p>
     </aside>
   );
 }

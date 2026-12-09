@@ -24,17 +24,17 @@ export default function SavedPostsPage() {
 
   return (
     <div className="min-h-screen">
-      <div className="sticky top-0 z-20 border-b border-border/80 bg-surface/85 backdrop-blur-xl px-4 sm:px-5 py-4">
-        <h1 className="text-lg font-bold text-text-primary">Saved</h1>
-        <p className="text-sm text-text-muted">Posts you've bookmarked for later</p>
+      <div className="sticky top-0 z-20 border-b border-border bg-background px-4 sm:px-5 py-4">
+        <h1 className="font-display text-headline-lg text-text-primary">Disimpan</h1>
+        <p className="font-body text-body-md text-text-muted">Postingan yang kamu simpan untuk nanti</p>
       </div>
       {loading ? (
         <div className="flex justify-center py-16 text-text-muted"><Loader2 size={22} className="animate-spin" /></div>
       ) : posts.length === 0 ? (
         <div className="px-6 py-20 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-muted text-text-muted"><Bookmark size={24} /></div>
-          <h2 className="font-semibold text-text-primary">No saved posts yet</h2>
-          <p className="mt-2 text-sm text-text-muted">Bookmark posts to find them here.</p>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-surface-muted text-text-muted"><Bookmark size={24} /></div>
+          <h2 className="font-headline text-title-lg text-text-primary">Belum ada postingan tersimpan</h2>
+          <p className="mt-2 font-body text-body-md text-text-muted">Simpan postingan untuk menemukannya di sini.</p>
         </div>
       ) : posts.map((post) => <PostCard key={post.id} post={post} currentUser={currentUser} onAction={load} />)}
     </div>

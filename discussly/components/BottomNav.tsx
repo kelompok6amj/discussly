@@ -32,22 +32,22 @@ export default function BottomNav() {
   }, [load]);
 
   const items = [
-    { href: '/', icon: Home, label: 'Home' },
-    { href: '/search', icon: Compass, label: 'Search' },
+    { href: '/', icon: Home, label: 'Beranda' },
+    { href: '/search', icon: Compass, label: 'Cari' },
     { href: '__compose__', icon: null, label: 'Post baru' },
-    { href: '/notifications', icon: Bell, label: 'Notifications', count: unreadNotifs },
-    { href: currentUser ? `/u/${currentUser.username}` : '/login', icon: User, label: 'Profile' },
+    { href: '/notifications', icon: Bell, label: 'Notifikasi', count: unreadNotifs },
+    { href: currentUser ? `/u/${currentUser.username}` : '/login', icon: User, label: 'Profil' },
   ];
 
   const openComposer = () => window.dispatchEvent(new Event('open-composer'));
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-[64px] bg-background/95 backdrop-blur-xl border-t border-border/80 flex items-center justify-around z-40 px-2 pb-[env(safe-area-inset-bottom)]">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-[64px] bg-background border-t border-border flex items-center justify-around z-40 px-2 pb-[env(safe-area-inset-bottom)]">
       {items.map((item) => {
         if (item.href === '__compose__') {
           return (
             <button key="compose" onClick={openComposer} aria-label="Post baru"
-              className="flex h-11 w-11 -mt-6 items-center justify-center rounded-full bg-btn-primary text-btn-primary-text border-[3px] border-background shadow-panel hover:opacity-90 transition-opacity">
+              className="flex h-11 w-11 -mt-6 items-center justify-center rounded-lg bg-btn-primary text-btn-primary-text border-[3px] border-background hover:opacity-90 transition-opacity">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg>
             </button>
           );
@@ -57,7 +57,7 @@ export default function BottomNav() {
         return (
           <Link key={item.label} href={item.href} className={`relative flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-xl transition-colors ${active ? 'text-text-primary' : 'text-text-muted'}`} aria-label={item.label}>
             <Icon size={22} className={active ? 'stroke-[2.2]' : 'stroke-[1.8]'} />
-            {!!item.count && item.count > 0 && <span className="absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-accent text-white text-[9px] font-bold flex items-center justify-center">{item.count > 99 ? '99+' : item.count}</span>}
+            {!!item.count && item.count > 0 && <span className="absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-accent text-white font-mono text-[9px] flex items-center justify-center">{item.count > 99 ? '99+' : item.count}</span>}
           </Link>
         );
       })}

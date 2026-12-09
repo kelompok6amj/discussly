@@ -2,67 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Discussly Editorial Ink — tokens from the Stitch design system.
+   Light: warm newsprint paper #FAF7F2, ink #1A1A1A, cobalt accent #2563EB.
+   Dark: deep ink #0E0E0E, warm paper text #F5F0E6, accent #618BFF.
+   No gradients, no glassmorphism, no shadows, no blur. */
 :root {
-  --bg: #FAFAFA;
-  --background: #FAFAFA;
-  --surface: #FFFFFF;
-  --surface-muted: #F5F5F5;
+  --bg: #FAF7F2;
+  --background: #FAF7F2;
+  --surface: #FAF7F2;
+  --surface-muted: #F3EFE8;
   --surface-elevated: #FFFFFF;
-  --hover: rgba(0, 0, 0, 0.04);
-  --active: rgba(0, 0, 0, 0.08);
-  --border: rgba(0, 0, 0, 0.10);
-  --border-strong: rgba(0, 0, 0, 0.18);
-  --text-primary: #000000;
-  --text-secondary: #3F434A;
-  --text-muted: #6B7280;
-  --text-faint: #9CA3AF;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F3EFE8;
+  --surface-container: #ECE7DE;
+  --surface-container-high: #E5DFD5;
+  --on-surface-variant: #52504C;
+  --outline: #1A1A1A;
+  --outline-variant: #D5CFC4;
+  --primary-container: #DBE1FF;
+  --on-primary-container: #00174B;
+  --bg-primary: #FAF7F2;
+  --bg-secondary: #FFFFFF;
+  --hover: #F3EFE8;
+  --active: #ECE7DE;
+  --border: #D5CFC4;
+  --border-strong: #1A1A1A;
+  --text-primary: #1A1A1A;
+  --text-secondary: #52504C;
+  --text-muted: #52504C;
+  --text-faint: #8C877C;
   --btn-primary: #2563EB;
   --btn-primary-text: #FFFFFF;
   --accent: #2563EB;
-  --accent-soft: rgba(37, 99, 235, 0.12);
+  --on-accent: #FFFFFF;
+  --accent-soft: #DBE1FF;
   --accent-text: #1D4ED8;
-  --danger: #DC2626;
-  --danger-soft: #FEF2F2;
-  --success: #059669;
-  --success-soft: #ECFDF5;
-  --warning: #D97706;
-  --warning-soft: #FFFBEB;
+  --danger: #B91C1C;
+  --danger-soft: #FBEAEA;
+  --success: #15803D;
+  --success-soft: #E7F4EB;
+  --warning: #A16207;
+  --warning-soft: #FBF3DF;
   --ring: rgba(37, 99, 235, 0.35);
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
-  --radius: 16px;
-  --overlay: rgba(0, 0, 0, 0.4);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --radius: 8px;
+  --overlay: rgba(26, 26, 26, 0.45);
 }
 
 .dark {
-  --bg: #000000;
-  --background: #000000;
-  --surface: #0A0A0A;
-  --surface-muted: #16181C;
-  --surface-elevated: #14171B;
-  --hover: rgba(255, 255, 255, 0.06);
-  --active: rgba(255, 255, 255, 0.10);
-  --border: rgba(255, 255, 255, 0.10);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --text-primary: #F5F5F5;
-  --text-secondary: #C9CDD4;
-  --text-muted: #8A8F99;
-  --text-faint: #63676F;
-  --btn-primary: #3B82F6;
-  --btn-primary-text: #FFFFFF;
-  --accent: #3B82F6;
-  --accent-soft: rgba(59, 130, 246, 0.15);
-  --accent-text: #93C5FD;
-  --danger: #F87171;
-  --danger-soft: rgba(248, 113, 113, 0.12);
-  --success: #34D399;
-  --success-soft: rgba(52, 211, 153, 0.12);
-  --warning: #FBBF24;
-  --warning-soft: rgba(251, 191, 36, 0.12);
-  --ring: rgba(96, 165, 250, 0.4);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
-  --overlay: rgba(0, 0, 0, 0.6);
+  --bg: #0E0E0E;
+  --background: #0E0E0E;
+  --surface: #0E0E0E;
+  --surface-muted: #1A1A19;
+  --surface-elevated: #141413;
+  --surface-container-lowest: #141413;
+  --surface-container-low: #1A1A19;
+  --surface-container: #222220;
+  --surface-container-high: #2B2B28;
+  --on-surface-variant: #B8B3AA;
+  --outline: #F5F0E6;
+  --outline-variant: #33322F;
+  --primary-container: #182D63;
+  --on-primary-container: #DBE1FF;
+  --bg-primary: #0E0E0E;
+  --bg-secondary: #141413;
+  --hover: #1A1A19;
+  --active: #222220;
+  --border: #33322F;
+  --border-strong: #F5F0E6;
+  --text-primary: #F5F0E6;
+  --text-secondary: #B8B3AA;
+  --text-muted: #B8B3AA;
+  --text-faint: #8A8578;
+  --btn-primary: #618BFF;
+  --btn-primary-text: #00174B;
+  --accent: #618BFF;
+  --on-accent: #00174B;
+  --accent-soft: #182D63;
+  --accent-text: #618BFF;
+  --danger: #FCA5A5;
+  --danger-soft: rgba(252, 165, 165, 0.12);
+  --success: #4ADE80;
+  --success-soft: rgba(74, 222, 128, 0.12);
+  --warning: #FACC15;
+  --warning-soft: rgba(250, 204, 21, 0.12);
+  --ring: rgba(97, 139, 255, 0.4);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --overlay: rgba(0, 0, 0, 0.65);
 }
 
 * { box-sizing: border-box; }
@@ -71,7 +99,7 @@ html.dark { color-scheme: dark; }
 body {
   background: var(--background);
   color: var(--text-primary);
-  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  font-family: var(--font-body), ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   margin: 0;
   padding: 0;
   min-height: 100vh;
@@ -86,6 +114,8 @@ a { color: inherit; text-decoration: none; }
 
 @layer base {
   button, input, textarea, select { font: inherit; }
+  a, button, select, label, input, textarea { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
   *:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -94,57 +124,37 @@ a { color: inherit; text-decoration: none; }
 
 @layer components {
   .card {
-    @apply bg-surface border border-border rounded-2xl;
-    box-shadow: var(--shadow-sm);
+    @apply bg-surface-elevated border border-border rounded-lg;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-label text-label-md transition-colors duration-state-change disabled:opacity-50;
   }
   .btn-primary { background: var(--btn-primary); color: var(--btn-primary-text); }
   .btn-primary:hover { opacity: 0.92; }
-  .btn-secondary { @apply bg-surface border border-border text-text-primary hover:bg-hover; }
+  .btn-secondary { @apply bg-transparent border border-border text-text-primary hover:bg-hover; }
   .btn-ghost { @apply text-text-secondary hover:bg-hover hover:text-text-primary; }
   .btn-danger { background: var(--danger-soft); color: var(--danger); }
   .input {
-    @apply w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none transition;
+    @apply w-full rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none transition-colors duration-state-change;
   }
-  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+  .input:focus { border-color: var(--accent); box-shadow: none; }
   .muted { color: var(--text-muted); }
   .skeleton { @apply animate-pulse rounded-lg bg-surface-muted; }
 
-/* Subtle glow (hover-only) — owner-approved option C */
-.glow-hover { transition: border-color .18s ease, box-shadow .18s ease; }
-.glow-hover:hover {
-  border-color: rgba(59, 130, 246, 0.45);
-  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.18), 0 4px 18px rgba(59, 130, 246, 0.10);
-}
-.dark .glow-hover:hover {
-  border-color: rgba(59, 130, 246, 0.45);
-  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.18), 0 4px 18px rgba(59, 130, 246, 0.10);
-}
-.light .glow-hover:hover, html:not(.dark) .glow-hover:hover {
-  border-color: rgba(37, 99, 235, 0.40);
-  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15), 0 4px 18px rgba(37, 99, 235, 0.08);
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, #3B82F6, #2563EB);
-  color: var(--btn-primary-text);
-}
-.btn-primary:hover { opacity: 0.92; }
-
-/* Profile banner fallback gradient (when user has no banner image) */
+/* Banner fallback. Solid ink with the thread motif, used by the welcome banner and profile header. */
 .banner-gradient {
-  background:
-    radial-gradient(ellipse 120% 180% at 20% 0%, rgba(59, 130, 246, 0.28), transparent 55%),
-    radial-gradient(ellipse 100% 160% at 85% 20%, rgba(37, 99, 235, 0.18), transparent 60%),
-    linear-gradient(160deg, #101828 0%, #0A0A0A 70%);
+  position: relative;
+  background: var(--text-primary);
+  color: var(--background);
 }
-html:not(.dark) .banner-gradient, .light .banner-gradient {
-  background:
-    radial-gradient(ellipse 120% 180% at 20% 0%, rgba(37, 99, 235, 0.22), transparent 55%),
-    radial-gradient(ellipse 100% 160% at 85% 20%, rgba(37, 99, 235, 0.14), transparent 60%),
-    linear-gradient(160deg, #1E293B 0%, #334155 70%);
+.banner-gradient::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  bottom: 24px;
+  width: 1px;
+  background: var(--accent);
 }
 }
 

@@ -1,8 +1,9 @@
 'use client';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import PostCard from '@/components/PostCard';
+import PostComposer from '@/components/PostComposer';
 import RightColumn from '@/components/RightColumn';
-import { Loader2, Sparkles, Users } from 'lucide-react';
+import { Compass, Loader2, Users } from 'lucide-react';
 
 export default function HomePage() {
   const [tab, setTab] = useState<'forYou' | 'following'>('forYou');
@@ -27,7 +28,8 @@ export default function HomePage() {
       setNextCursor(data.nextCursor || null);
     } catch (e: any) {
       if (reset) setPosts([]);
-      setError(e.message || 'Failed to load feed');
+      // Polite message: never surface raw fetch/parse errors to the user.
+      setError('Gagal memuat feed. Silakan coba lagi.');
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -54,28 +56,33 @@ export default function HomePage() {
   return (
     <div className="min-h-screen">
       <div className="mx-auto flex w-full max-w-[1020px] justify-center">
-        <div className="min-w-0 flex-1 border-x border-border/60">
-          <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur-xl">
-            <div className="px-4 pt-4 pb-4 sm:px-5">
-              <div className="flex items-center justify-between">
-                <h1 className="text-xl font-bold tracking-tight text-text-primary">Home</h1>
-              </div>
-              <div className="mt-3 inline-flex rounded-full bg-surface-muted p-1">
-                <TabPill active={tab === 'forYou'} onClick={() => setTab('forYou')} icon={<Sparkles size={14} />}>Untuk kamu</TabPill>
-                <TabPill active={tab === 'following'} onClick={() => setTab('following')} icon={<Users size={14} />}>Mengikuti</TabPill>
-              </div>
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-20 border-b border-border bg-background px-4 pt-4 sm:px-5">
+            <div className="flex items-center justify-between pb-4">
+              <h1 className="font-display text-headline-lg text-text-primary">Beranda</h1>
+              <span className="font-mono text-mono-sm tabular-nums text-text-muted">UGM · Bulaksumur</span>
+            </div>
+            <div className="flex border-b border-border" role="tablist" aria-label="Filter linimasa beranda">
+              <TabButton active={tab === 'forYou'} onClick={() => setTab('forYou')} icon={<Compass size={18} />}>Untuk kamu</TabButton>
+              <TabButton active={tab === 'following'} onClick={() => setTab('following')} icon={<Users size={18} />}>Mengikuti</TabButton>
             </div>
           </header>
 
+          {currentUser && (
+            <section aria-label="Buat postingan" className="border-b border-border px-4 py-4 sm:px-5">
+              <PostComposer currentUser={currentUser} onPostCreated={() => fetchPosts(true)} />
+            </section>
+          )}
+
           {error && (
-            <div className="mx-4 mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger flex items-center justify-between gap-3">
+            <div className="mx-4 mt-4 flex items-center justify-between gap-3 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
               <span>{error}</span>
               <button onClick={() => fetchPosts(true)} className="font-semibold underline">Retry</button>
             </div>
           )}
 
           {loading ? (
-            <div className="p-4 space-y-4">
+            <div className="space-y-4 p-4">
               {[1,2,3].map(i => (
                 <div key={i} className="flex gap-3 py-2">
                   <div className="skeleton h-10 w-10 rounded-full" />
@@ -89,11 +96,11 @@ export default function HomePage() {
             </div>
           ) : posts.length === 0 ? (
             <div className="px-6 py-20 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-muted text-text-muted">
-                {tab === 'following' ? <Users size={24} /> : <Sparkles size={24} />}
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-surface-muted text-text-muted">
+                {tab === 'following' ? <Users size={24} /> : <Compass size={24} />}
               </div>
-              <h2 className="text-base font-semibold text-text-primary">{tab === 'following' ? 'Feed mengikuti masih sepi' : 'Belum ada postingan'}</h2>
-              <p className="mt-2 text-sm text-text-muted max-w-sm mx-auto">
+              <h2 className="font-headline text-title-lg text-text-primary">{tab === 'following' ? 'Feed mengikuti masih sepi' : 'Belum ada postingan'}</h2>
+              <p className="mx-auto mt-2 max-w-sm font-body text-body-md text-text-muted">
                 {tab === 'following' ? 'Ikuti beberapa akun untuk melihat unggahan mereka di sini.' : 'Jadilah yang pertama memulai percakapan.'}
               </p>
             </div>
@@ -102,7 +109,7 @@ export default function HomePage() {
               {posts.map((post) => <PostCard key={post.id} post={post} currentUser={currentUser} onAction={() => fetchPosts(true)} />)}
               <div ref={sentinelRef} />
               {loadingMore && <div className="flex justify-center py-6 text-text-muted"><Loader2 size={20} className="animate-spin" /></div>}
-              {!nextCursor && posts.length > 0 && <div className="py-8 text-center text-xs text-text-faint">Kamu sudah melihat semuanya.</div>}
+              {!nextCursor && posts.length > 0 && <div className="py-8 text-center font-mono text-mono-sm text-text-faint">Kamu sudah melihat semuanya.</div>}
             </>
           )}
         </div>
@@ -112,9 +119,14 @@ export default function HomePage() {
   );
 }
 
-function TabPill({ active, onClick, icon, children }: any) {
+function TabButton({ active, onClick, icon, children }: any) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all ${active ? 'bg-[var(--btn-primary)] text-[var(--btn-primary-text)] shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>
+    <button
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ${active ? 'border-border-strong text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}
+    >
       {icon}{children}
     </button>
   );

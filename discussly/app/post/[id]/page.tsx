@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import PostCard from '@/components/PostCard';
+import RightColumn from '@/components/RightColumn';
 import { Loader2, ArrowLeft, Send } from 'lucide-react';
 import Link from 'next/link';
 
@@ -44,47 +45,50 @@ export default function PostDetailPage() {
   };
 
   if (loading) return <div className="flex justify-center py-20 text-text-muted"><Loader2 size={24} className="animate-spin" /></div>;
-  if (!post) return <div className="px-6 py-20 text-center"><div className="text-sm font-semibold text-text-primary">Thread not found</div><p className="text-sm text-text-muted mt-2">{error || 'This post may have been removed.'}</p><Link href="/" className="btn btn-secondary mt-4">Back home</Link></div>;
+  if (!post) return <div className="px-6 py-20 text-center"><div className="font-headline text-title-lg text-text-primary">Utas tidak ditemukan</div><p className="font-body text-body-md text-text-muted mt-2">{error || 'Utas ini mungkin sudah dihapus.'}</p><Link href="/" className="btn btn-secondary mt-4">Kembali ke Beranda</Link></div>;
 
   return (
     <div className="min-h-screen">
-      <div className="sticky top-0 z-20 bg-surface/85 backdrop-blur-xl border-b border-border/80 flex items-center px-4 sm:px-5 h-14 gap-3">
-        <Link href="/" className="p-2 -ml-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-hover"><ArrowLeft size={18} /></Link>
-        <div>
-          <h1 className="font-semibold text-sm text-text-primary">Thread</h1>
-          <p className="text-xs text-text-muted">{post._count?.replies || 0} replies</p>
-        </div>
-      </div>
+      <div className="mx-auto flex w-full max-w-[1020px] justify-center">
+        <div className="min-w-0 flex-1">
+          <div className="px-4 pt-4 sm:px-5">
+            <Link href="/" className="inline-flex items-center gap-1.5 font-label text-label-md text-text-muted transition-colors duration-state-change hover:text-text-primary"><ArrowLeft size={16} />Kembali ke Beranda</Link>
+            <h1 className="mt-2 font-display text-headline-lg text-text-primary">Utas</h1>
+            <p className="font-mono text-mono-sm tabular-nums text-text-muted">{post._count?.replies || 0} balasan</p>
+          </div>
 
-      <PostCard post={post} currentUser={currentUser} onAction={fetchPost} />
+          <PostCard post={post} currentUser={currentUser} onAction={fetchPost} showThreadLine />
 
       {currentUser ? (
-        <form onSubmit={handleReplySubmit} className="p-4 sm:p-5 border-b border-border/80 bg-surface/20 space-y-3">
-          {error && <div className="text-sm text-danger bg-danger-soft px-3 py-2 rounded-xl">{error}</div>}
+        <form onSubmit={handleReplySubmit} className="space-y-3 border-b border-border bg-surface/20 p-4 sm:p-5">
+          {error && <div className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</div>}
           <div className="flex gap-3">
-            <div className="h-9 w-9 rounded-full bg-surface-muted border border-border overflow-hidden flex items-center justify-center text-xs font-semibold shrink-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-text-primary font-mono text-mono-sm text-background">
               {currentUser.avatar ? <img src={currentUser.avatar} alt="" className="w-full h-full object-cover" /> : currentUser.username?.slice(0,2).toUpperCase()}
             </div>
             <div className="flex-1">
-              <textarea placeholder={`Reply to @${post.author?.username}...`} rows={3} maxLength={500} value={replyText} onChange={(e) => setReplyText(e.target.value)}
-                className="w-full bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none resize-none" />
-              <div className="flex items-center justify-end gap-3 pt-2 border-t border-border/60">
-                <span className="text-xs text-text-muted mr-auto">{500 - replyText.length}</span>
-                <button type="submit" disabled={submitting || !replyText.trim()} className="btn btn-primary rounded-full px-4 py-2"><Send size={14} />{submitting ? 'Replying...' : 'Reply'}</button>
+              <textarea placeholder={`Tulis balasan untuk ${post.author?.displayName || post.author?.username}...`} rows={3} maxLength={500} value={replyText} onChange={(e) => setReplyText(e.target.value)}
+                className="w-full resize-none bg-transparent font-body text-body-md text-text-primary placeholder:text-text-muted outline-none" />
+              <div className="flex items-center justify-end gap-3 border-t border-border pt-2">
+                <span className="mr-auto font-mono text-mono-sm tabular-nums text-text-muted">{500 - replyText.length}</span>
+                <button type="submit" disabled={submitting || !replyText.trim()} className="btn btn-primary px-4 py-2"><Send size={14} />{submitting ? 'Membalas...' : 'Balas'}</button>
               </div>
             </div>
           </div>
         </form>
       ) : (
-        <div className="p-4 border-b border-border/80 text-sm text-text-muted"> <Link href="/login" className="text-accent-text font-medium hover:underline">Log in</Link> to reply.</div>
+        <div className="border-b border-border p-4 text-sm text-text-muted"><Link href="/login" className="font-medium text-accent-text hover:underline">Masuk</Link> untuk membalas.</div>
       )}
 
       <div>
         {post.replies?.length > 0 ? post.replies.map((reply: any, i: number, arr: any[]) => (
           <PostCard key={reply.id} post={reply} currentUser={currentUser} onAction={fetchPost} showThreadLine={i < arr.length - 1} />
         )) : (
-          <div className="px-6 py-14 text-center text-sm text-text-muted">No replies yet. Start the conversation.</div>
+          <div className="px-6 py-14 text-center font-body text-body-md text-text-muted">Belum ada balasan. Mulai percakapan.</div>
         )}
+      </div>
+        </div>
+        <RightColumn />
       </div>
     </div>
   );

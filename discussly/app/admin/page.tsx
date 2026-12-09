@@ -51,16 +51,16 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen">
-      <div className="sticky top-0 z-20 border-b border-border/80 bg-surface/85 backdrop-blur-xl px-4 sm:px-5 py-4">
+      <div className="sticky top-0 z-20 border-b border-border bg-background px-4 sm:px-5 py-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-text-primary flex items-center gap-2"><Shield size={18} />Admin</h1>
-            <p className="text-sm text-text-muted">Moderation, users, and platform operations</p>
+            <h1 className="font-display text-headline-lg text-text-primary flex items-center gap-2"><Shield size={18} />Admin</h1>
+            <p className="font-body text-body-md text-text-muted">Moderasi, pengguna, dan operasional platform</p>
           </div>
           <Link href="/admin/infrastructure" className="btn btn-secondary px-3 py-2"><Activity size={15} />Infrastructure</Link>
         </div>
         <div className="mt-4 flex gap-1 overflow-x-auto">
-          {([['overview','Overview',BarChart3],['reports','Reports',Flag],['users','Users',Users],['posts','Posts',FileText],['audit','Audit',History]] as any[]).map(([k,label,Icon]) => (
+          {([['overview','Ringkasan',BarChart3],['reports','Laporan',Flag],['users','Pengguna',Users],['posts','Postingan',FileText],['audit','Audit',History]] as any[]).map(([k,label,Icon]) => (
             <button key={k} onClick={() => setTab(k)} className={`inline-flex items-center gap-2 px-3 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap ${tab===k?'border-text-primary text-text-primary':'border-transparent text-text-muted hover:text-text-primary'}`}><Icon size={14} />{label}</button>
           ))}
         </div>
@@ -71,33 +71,33 @@ export default function AdminPage() {
       <div className="p-4 sm:p-5 space-y-4">
         {tab === 'overview' && stats && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatCard label="Users" value={stats.users} />
-            <StatCard label="Posts" value={stats.posts} />
-            <StatCard label="Replies" value={stats.replies} />
-            <StatCard label="Pending reports" value={stats.reportsPending} tone={stats.reportsPending > 0 ? 'warn' : 'default'} />
-            <StatCard label="Messages" value={stats.messages} />
-            <StatCard label="Active sessions" value={stats.activeSessions} />
-            <StatCard label="Suspended users" value={stats.suspendedUsers} tone={stats.suspendedUsers > 0 ? 'warn' : 'default'} />
-            <StatCard label="Total reports" value={stats.reportsTotal} />
+            <StatCard label="Pengguna" value={stats.users} />
+            <StatCard label="Postingan" value={stats.posts} />
+            <StatCard label="Balasan" value={stats.replies} />
+            <StatCard label="Laporan tertunda" value={stats.reportsPending} tone={stats.reportsPending > 0 ? 'warn' : 'default'} />
+            <StatCard label="Pesan" value={stats.messages} />
+            <StatCard label="Sesi aktif" value={stats.activeSessions} />
+            <StatCard label="Pengguna ditangguhkan" value={stats.suspendedUsers} tone={stats.suspendedUsers > 0 ? 'warn' : 'default'} />
+            <StatCard label="Total laporan" value={stats.reportsTotal} />
           </div>
         )}
 
         {tab === 'reports' && (
           <div className="space-y-3">
-            {reports.length === 0 ? <Empty> No reports.</Empty> : reports.map(r => (
+            {reports.length === 0 ? <Empty>Tidak ada laporan.</Empty> : reports.map(r => (
               <div key={r.id} className="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                     <span className={`px-2 py-0.5 rounded-full text-[11px] ${r.status==='PENDING'?'bg-warning-soft text-warning':r.status==='RESOLVED'?'bg-success-soft text-success':'bg-surface-muted text-text-muted'}`}>{r.status}</span>
-                    <span>{r.postId ? 'Post report' : 'User report'}</span>
+                    <span>{r.postId ? 'Laporan postingan' : 'Laporan pengguna'}</span>
                   </div>
                   <div className="text-sm text-text-secondary mt-1 break-words">{r.reason}</div>
                   <div className="text-xs text-text-faint mt-1">{new Date(r.createdAt).toLocaleString()} {r.postId ? `· post ${r.postId.slice(0,8)}` : ''}</div>
                 </div>
                 {r.status === 'PENDING' && (
                   <div className="flex gap-2 shrink-0">
-                    <button onClick={() => resolveReport(r.id,'RESOLVED')} className="btn btn-primary px-3 py-2 text-xs"><CheckCircle2 size={14} />Resolve</button>
-                    <button onClick={() => resolveReport(r.id,'DISMISSED')} className="btn btn-secondary px-3 py-2 text-xs"><XCircle size={14} />Dismiss</button>
+                    <button onClick={() => resolveReport(r.id,'RESOLVED')} className="btn btn-primary px-3 py-2 text-xs"><CheckCircle2 size={14} />Selesaikan</button>
+                    <button onClick={() => resolveReport(r.id,'DISMISSED')} className="btn btn-secondary px-3 py-2 text-xs"><XCircle size={14} />Abaikan</button>
                   </div>
                 )}
               </div>
@@ -148,7 +148,7 @@ export default function AdminPage() {
         {tab === 'audit' && (
           <div className="card overflow-hidden">
             <div className="divide-y divide-border/80">
-              {actions.length === 0 ? <div className="p-6 text-sm text-text-muted text-center">No moderation actions yet.</div> : actions.map(a => (
+              {actions.length === 0 ? <div className="p-6 text-sm text-text-muted text-center">Belum ada tindakan moderasi.</div> : actions.map(a => (
                 <div key={a.id} className="p-4">
                   <div className="flex items-center gap-2 flex-wrap text-sm">
                     <span className="font-semibold text-text-primary">{a.actor?.displayName || a.actor?.username || 'Admin'}</span>

@@ -83,7 +83,7 @@ async function getUptime(): Promise<Metric> {
   try { return ok({ seconds: Math.floor(os.uptime()) }); } catch { return unavailable('Uptime unavailable'); }
 }
 
-const SERVICE_NAMES = ['haproxy','apache2','varnish','memcached','postgresql','named','netdata','ufw','discussly-app-a','discussly-app-b'];
+const SERVICE_NAMES = ['haproxy','apache2','varnish','memcached','cockroachdb','named','netdata','ufw','discussly-app-a','discussly-app-b'];
 async function getServices(): Promise<Metric> {
   const r = await run('systemctl', ['is-active', ...SERVICE_NAMES]);
   if (!r.ok && !r.out.trim()) return unavailable('systemctl unavailable or not permitted');
@@ -125,16 +125,10 @@ async function getMemcached(): Promise<Metric> {
   return ok({ hits, misses, hitRatio: total && total > 0 ? Math.round((hits! / total) * 1000) / 10 : null, bytes: get('bytes'), limitMaxbytes: get('limit_maxbytes'), evictions: get('evictions'), currConnections: get('curr_connections'), uptime: get('uptime'), version: stats['version'] || null });
 }
 
-async function getPostgres(): Promise<Metric> {
-  const ready = await run('pg_isready', ['-h', '127.0.0.1', '-p', '5432']);
-  if (!ready.ok) return unavailable('pg_isready unavailable or PostgreSQL not reachable');
-  // Best-effort connection count via local psql as app user unlikely; report readiness only if query fails.
-  const q = await run('bash', ['-lc', 'psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -t -c "SELECT count(*), count(*) FILTER (WHERE state=\'active\') FROM pg_stat_activity;" 2>/dev/null | head -1']);
-  if (q.ok && q.out.trim()) {
-    const m = q.out.match(/(\d+)\s*\|\s*(\d+)/);
-    if (m) return ok({ ready: true, connections: Number(m[1]), active: Number(m[2]), note: 'Connection stats via local query' });
-  }
-  return degraded({ ready: true, connections: null, active: null }, 'PostgreSQL reachable; detailed stats require authorized collector');
+async function getCockroachdb(): Promise<Metric> {
+  const ready = await run('cockroach', ['sql', '--insecure', '-e', 'SELECT 1']);
+  if (!ready.ok) return unavailable('CockroachDB not reachable on 127.0.0.1:26257');
+  return ok({ ready: true, connections: null, active: null, note: 'Ready on 127.0.0.1:26257 (single node, insecure loopback)' });
 }
 
 async function getTls(): Promise<Metric> {
@@ -198,8 +192,8 @@ function buildArchitecture(services: Metric) {
     { id: 'apache-b', label: 'Apache B :8082', status: st('apache2'), note: 'ModSecurity + reverse proxy' },
     { id: 'app-a', label: 'Next.js A :3101', status: st('discussly-app-a'), note: 'Application instance' },
     { id: 'app-b', label: 'Next.js B :3102', status: st('discussly-app-b'), note: 'Application instance' },
-    { id: 'pg', label: 'PostgreSQL :5432', status: st('postgresql'), note: 'Primary DB (single host)' },
-    { id: 'memcached', label: 'Memcached :11211', status: st('memcached'), note: 'App cache' },
+    { id: 'crdb', label: 'CockroachDB :26257', status: st('cockroachdb'), note: 'Primary DB (single node)' },
+    { id: 'memcached', label: 'Memcached :11211', status: st('memcached'), note: 'Installed (app does not use it)' },
     { id: 'netdata', label: 'Netdata :19999', status: st('netdata'), note: 'Host monitoring' },
     { id: 'backup', label: 'Backup Subsystem', status: 'unknown', note: 'File/cron based; verify freshness' },
   ];
@@ -259,8 +253,8 @@ export async function GET() {
       payload.note = 'Snapshot stale; showing live best-effort collection';
     }
 
-    const [cpu, memory, disk, uptime, services, haproxy, varnish, memcached, postgres, tls, backup, waf, exposure] = await Promise.all([
-      getCpu(), getMemory(), getDisk(), getUptime(), getServices(), getHaproxy(), getVarnish(), getMemcached(), getPostgres(), getTls(), getBackup(), getWaf(), getExposure(),
+    const [cpu, memory, disk, uptime, services, haproxy, varnish, memcached, cockroachdb, tls, backup, waf, exposure] = await Promise.all([
+      getCpu(), getMemory(), getDisk(), getUptime(), getServices(), getHaproxy(), getVarnish(), getMemcached(), getCockroachdb(), getTls(), getBackup(), getWaf(), getExposure(),
     ]);
 
     const architecture = buildArchitecture(services);
@@ -273,13 +267,13 @@ export async function GET() {
       snapshotAgeMs: null,
       stale: false,
       history,
-      overall: overallHealth([cpu, memory, disk, services, haproxy, varnish, memcached, postgres, tls, backup, waf]),
+      overall: overallHealth([cpu, memory, disk, services, haproxy, varnish, memcached, cockroachdb, tls, backup, waf]),
       host: { hostname: os.hostname(), platform: os.platform(), release: os.release(), arch: os.arch() },
       overview: { cpu, memory, disk, uptime },
       services,
       loadBalancing: haproxy,
       caches: { varnish, memcached },
-      database: postgres,
+      database: cockroachdb,
       security: { waf, tls, exposure },
       backup,
       architecture,

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import PostCard from '@/components/PostCard';
+import RightColumn from '@/components/RightColumn';
 import { Search as SearchIcon, Loader2, TrendingUp, Hash, Users, FileText } from 'lucide-react';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import { isVerified } from '@/lib/verified';
@@ -16,6 +17,16 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [followed, setFollowed] = useState<Set<string>>(new Set());
+
+  const follow = async (username: string) => {
+    setFollowed(prev => new Set(prev).add(username));
+    try {
+      await fetch(`/api/users/${username}/follow`, { method: 'POST' });
+    } catch {
+      setFollowed(prev => { const n = new Set(prev); n.delete(username); return n; });
+    }
+  };
 
   useEffect(() => { fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json()).then(d => setCurrentUser(d.user || null)).catch(() => {}); }, []);
   useEffect(() => { const t = setTimeout(() => setDebounced(query.trim()), 300); return () => clearTimeout(t); }, [query]);
@@ -61,16 +72,18 @@ export default function SearchPage() {
 
   return (
     <div className="min-h-screen">
-      <div className="sticky top-0 z-20 border-b border-border/80 bg-surface/85 backdrop-blur-xl px-4 sm:px-5 pt-4 pb-0">
-        <h1 className="text-lg font-bold text-text-primary mb-3">Explore</h1>
+      <div className="mx-auto flex w-full max-w-[1020px] justify-center">
+        <div className="min-w-0 flex-1">
+      <div className="sticky top-0 z-20 border-b border-border bg-background px-4 sm:px-5 pt-4 pb-0">
+        <h1 className="mb-3 font-display text-headline-lg text-text-primary">Cari</h1>
         <div className="relative">
           <SearchIcon size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
-          <input type="text" placeholder="Search people, posts, or #hashtags" value={query} onChange={(e) => setQuery(e.target.value)}
-            className="input pl-10 pr-4 py-3 bg-surface-muted/60" />
+          <input type="text" placeholder="Cari topik, akun, atau diskusi..." value={query} onChange={(e) => setQuery(e.target.value)}
+            className="input pl-10 pr-4 py-3" />
         </div>
-        <div className="mt-3 inline-flex rounded-full bg-surface-muted p-1">
-          {(['all', 'posts', 'people', 'hashtags'] as Tab[]).map(t => (
-            <button key={t} onClick={() => setTab(t)} className={`px-3.5 py-1.5 text-[13px] font-semibold capitalize whitespace-nowrap rounded-full transition-all ${tab === t ? 'bg-[var(--btn-primary)] text-[var(--btn-primary-text)] shadow-sm' : 'text-text-muted hover:text-text-primary'}`}>{t}</button>
+        <div className="mt-3 flex border-b border-border" role="tablist" aria-label="Filter pencarian">
+          {([['all', 'Semua'], ['posts', 'Postingan'], ['people', 'Orang'], ['hashtags', 'Tagar']] as [Tab, string][]).map(([t, label]) => (
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`whitespace-nowrap border-b-2 px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change ${tab === t ? 'border-border-strong text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}>{label}</button>
           ))}
         </div>
       </div>
@@ -90,59 +103,67 @@ export default function SearchPage() {
         </div>
       ) : (
         <div>
-          {isDiscover && <div className="px-4 sm:px-5 py-4 flex items-center gap-2 text-sm font-semibold text-text-primary"><TrendingUp size={16} />Trending now</div>}
+          {isDiscover && <div className="px-4 sm:px-5 py-4 flex items-center gap-2 font-headline text-title-lg text-text-primary"><TrendingUp size={16} />Sedang tren</div>}
 
           {(tab === 'all' || tab === 'hashtags') && results.hashtags?.length > 0 && (
             <section className="px-4 sm:px-5 py-4 border-b border-border/80">
-              <div className="text-xs font-semibold uppercase tracking-[0.12em] text-text-faint mb-3 flex items-center gap-2"><Hash size={13} />Hashtags</div>
+              <h2 className="mb-3 flex items-center gap-2 font-headline text-title-lg text-text-primary"><Hash size={13} />Tagar</h2>
               <div className="flex flex-wrap gap-2">
                 {results.hashtags.map((h: string) => (
-                  <button key={h} onClick={() => { setQuery(h); setTab('hashtags'); }} className="px-3 py-1.5 rounded-full bg-surface-muted border border-border text-sm text-text-secondary hover:text-text-primary hover:border-border-strong">{h}</button>
+                  <button key={h} onClick={() => { setQuery(h); setTab('hashtags'); }} className="px-3 py-1.5 rounded-lg bg-surface-muted border border-border text-sm text-text-secondary hover:text-text-primary hover:border-border-strong">{h}</button>
                 ))}
               </div>
             </section>
           )}
 
           {(tab === 'all' || tab === 'people') && results.users?.length > 0 && (
-            <section className="border-b border-border/80">
-              <div className="px-4 sm:px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-text-faint flex items-center gap-2"><Users size={13} />{isDiscover ? 'Suggested people' : 'People'}</div>
+            <section className="border-b border-border">
+              <h2 className="flex items-center gap-2 px-4 py-3 font-headline text-title-lg text-text-primary sm:px-5"><Users size={13} />Akun terkait</h2>
               {results.users.map((u: any) => (
-                <Link key={u.id} href={`/u/${u.username}`} className="flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-hover/40 transition-colors">
-                  <div className="h-10 w-10 rounded-full bg-surface-muted border border-border overflow-hidden flex items-center justify-center text-xs font-semibold">
+                <div key={u.id} className="flex items-center gap-3 px-4 py-3 transition-colors duration-state-change hover:bg-hover sm:px-5">
+                  <Link href={`/u/${u.username}`} className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-text-primary font-mono text-mono-sm text-background">
                     {u.avatar ? <img src={u.avatar} alt={u.username} className="h-full w-full object-cover" /> : u.username.slice(0,2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1 text-sm font-semibold text-text-primary truncate">{u.displayName}{isVerified(u.username) && <VerifiedBadge />}</div>
-                    <div className="text-xs text-text-muted truncate">@{u.username}{u.bio ? ` · ${u.bio}` : ''}</div>
-                  </div>
-                </Link>
+                  </Link>
+                  <Link href={`/u/${u.username}`} className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1 truncate font-label text-label-md text-text-primary">{u.displayName}{isVerified(u.username) && <VerifiedBadge />}</div>
+                    <div className="truncate font-mono text-mono-sm text-text-muted">@{u.username}{u.bio ? ` · ${u.bio}` : ''}</div>
+                  </Link>
+                  {followed.has(u.username) ? (
+                    <span className="rounded-lg border border-border px-3 py-1 font-label text-label-md text-text-muted">Diikuti</span>
+                  ) : (
+                    <button onClick={() => follow(u.username)} className="rounded-lg border border-border px-3 py-1 font-label text-label-md text-text-primary transition-colors duration-state-change hover:bg-hover">Ikut</button>
+                  )}
+                </div>
               ))}
             </section>
           )}
 
           {(tab === 'all' || tab === 'posts' || tab === 'hashtags') && results.posts?.length > 0 && (
             <section>
-              <div className="px-4 sm:px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-text-faint flex items-center gap-2"><FileText size={13} />{isDiscover ? 'Trending posts' : 'Posts'}</div>
+              <h2 className="flex items-center gap-2 px-4 py-3 font-headline text-title-lg text-text-primary sm:px-5"><FileText size={13} />Utas diskusi</h2>
               {results.posts.map((post: any) => <PostCard key={post.id} post={post} currentUser={currentUser} />)}
             </section>
           )}
 
           {!loading && debounced && !results.users?.length && !results.posts?.length && !results.hashtags?.length && (
             <div className="px-6 py-20 text-center">
-              <div className="text-sm font-semibold text-text-primary">No results found</div>
-              <p className="mt-2 text-sm text-text-muted">Try different keywords or check the hashtag spelling.</p>
+              <div className="font-headline text-title-lg text-text-primary">Tidak ada hasil</div>
+              <p className="mt-2 font-body text-body-md text-text-muted">Coba kata kunci lain atau periksa ejaan tagar.</p>
             </div>
           )}
 
           {results.nextCursor && !isDiscover && (tab === 'posts' || tab === 'hashtags' || tab === 'people') && (
             <div className="p-4 flex justify-center">
               <button onClick={loadMore} disabled={loadingMore} className="btn btn-secondary px-5 py-2.5">
-                {loadingMore ? <><Loader2 size={15} className="animate-spin" />Loading...</> : 'Load more'}
+                {loadingMore ? <><Loader2 size={15} className="animate-spin" />Memuat...</> : 'Muat lagi'}
               </button>
             </div>
           )}
         </div>
       )}
+        </div>
+        <RightColumn />
+      </div>
     </div>
   );
 }

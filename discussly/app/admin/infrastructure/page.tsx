@@ -7,20 +7,34 @@ const fmtBytes = (b?: number | null) => b == null ? 'Unavailable' : b >= 1073741
 const fmtNum = (v: any, suffix = '') => v == null ? 'Unavailable' : `${typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(1)) : v}${suffix}`;
 const ageText = (iso?: string) => { if (!iso) return 'Unavailable'; const ms = Date.now() - new Date(iso).getTime(); if (isNaN(ms)) return 'Unavailable'; const s = Math.floor(ms/1000); if (s < 60) return `${s}s ago`; const m = Math.floor(s/60); if (m < 60) return `${m}m ago`; return `${Math.floor(m/60)}h ${m%60}m ago`; };
 
+function stateKind(state?: string): 'ok' | 'degraded' | 'neutral' | 'error' {
+  if (state === 'ok' || state === 'active' || state === 'UP' || state === 'OPEN') return 'ok';
+  if (state === 'degraded') return 'degraded';
+  if (state === 'unavailable' || state === 'unknown' || state === 'stale') return 'neutral';
+  return 'error';
+}
 function stateCls(state?: string) {
-  if (state === 'ok' || state === 'active' || state === 'UP' || state === 'OPEN') return 'bg-green-500/15 text-green-400 border-green-500/20';
-  if (state === 'degraded') return 'bg-yellow-500/15 text-yellow-400 border-yellow-500/20';
-  if (state === 'unavailable' || state === 'unknown' || state === 'stale') return 'bg-gray-500/15 text-gray-400 border-gray-500/20';
-  return 'bg-red-500/15 text-red-400 border-red-500/20';
+  const k = stateKind(state);
+  if (k === 'ok') return 'text-success';
+  if (k === 'degraded') return 'text-warning';
+  if (k === 'neutral') return 'text-text-muted';
+  return 'text-danger';
+}
+function statusMark(state?: string) {
+  const k = stateKind(state);
+  if (k === 'ok') return '[OK]';
+  if (k === 'degraded') return '[!]';
+  if (k === 'neutral') return '[—]';
+  return '[FAIL]';
 }
 function Badge({ state, text }: { state?: string; text: string }) {
-  return <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${stateCls(state)}`}>{text}</span>;
+  return <span className={`inline-flex font-mono text-mono-sm tabular-nums ${stateCls(state)}`}>{statusMark(state)} {text}</span>;
 }
 function Card({ title, children, right }: { title: string; children: any; right?: any }) {
-  return <div className="rounded-xl border border-[var(--border)] p-4 bg-[var(--bg-secondary)]"><div className="flex items-center justify-between gap-2 mb-3"><h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">{title}</h2>{right}</div>{children}</div>;
+  return <div className="rounded-lg border border-border p-4 bg-surface-elevated"><div className="flex items-center justify-between gap-2 mb-3"><h2 className="font-mono text-mono-sm uppercase tracking-wide text-text-secondary">{title}</h2>{right}</div>{children}</div>;
 }
 function Stat({ label, value, sub, state }: { label: string; value: any; sub?: string; state?: string }) {
-  return <div className="rounded-xl border border-[var(--border)] p-4 bg-[var(--bg-secondary)]"><div className="flex items-center justify-between gap-2"><div className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">{label}</div>{state ? <Badge state={state} text={state} /> : null}</div><div className="mt-1 text-xl font-semibold">{value ?? 'Unavailable'}</div>{sub ? <div className="mt-1 text-xs text-[var(--text-secondary)]">{sub}</div> : null}</div>;
+  return <div className="rounded-lg border border-border p-4 bg-surface-elevated"><div className="flex items-center justify-between gap-2"><div className="font-mono text-mono-sm uppercase tracking-wide text-text-secondary">{label}</div>{state ? <Badge state={state} text={state} /> : null}</div><div className="mt-1 font-display text-headline-md text-text-primary">{value ?? 'Unavailable'}</div>{sub ? <div className="mt-1 font-body text-body-sm text-text-secondary">{sub}</div> : null}</div>;
 }
 function Spark({ values, color = 'currentColor' }: { values: Array<number | null | undefined>; color?: string }) {
   const nums = values.filter((v): v is number => typeof v === 'number');
@@ -35,11 +49,26 @@ function Spark({ values, color = 'currentColor' }: { values: Array<number | null
   return <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-12"><path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" /></svg>;
 }
 
+// Known services: port + description (verified live facts, from the design spec).
+const SERVICE_META: Record<string, { label: string; port: string; desc: string }> = {
+  haproxy: { label: 'HAProxy', port: 'port 80 / 443', desc: 'Penyeimbang beban masuk & terminasi TLS pada gerbang depan klaster.' },
+  varnish: { label: 'Varnish', port: 'port 6081', desc: 'Lapisan cache HTTP untuk aset statis dan respons halaman publik.' },
+  apache2: { label: 'Apache A/B', port: 'port 8081 / 8082', desc: 'Peladen web hulu ganda (node A dan node B) sebagai reverse proxy internal.' },
+  'discussly-app-a': { label: 'Next.js A', port: 'port 3101', desc: 'Runtime aplikasi SSR dan API Discussly (instance A).' },
+  'discussly-app-b': { label: 'Next.js B', port: 'port 3102', desc: 'Runtime aplikasi SSR dan API Discussly (instance B).' },
+  cockroachdb: { label: 'CockroachDB', port: 'port 26257', desc: 'Basis data SQL terdistribusi untuk data pengguna, utas, dan relasi pengikut.' },
+  memcached: { label: 'Memcached', port: 'port 11211', desc: 'Layanan cache memori terpasang di host, namun saat ini tidak digunakan oleh aplikasi.' },
+  named: { label: 'BIND9', port: 'port 53', desc: 'DNS otoritatif kampus untuk discussly.test.' },
+  netdata: { label: 'Netdata', port: 'port 19999', desc: 'Pemantauan host.' },
+  ufw: { label: 'UFW', port: 'firewall', desc: 'Firewall host.' },
+};
+
 export default function InfrastructurePage() {
   const [data, setData] = useState<AnyObj | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
+  const [sidebarStats, setSidebarStats] = useState<{ totalUsers?: number; totalPosts?: number } | null>(null);
 
   async function load() {
     try {
@@ -53,6 +82,12 @@ export default function InfrastructurePage() {
   }
 
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    fetch('/api/meta/sidebar', { cache: 'no-store' })
+      .then(async (r) => { const d = await r.json().catch(() => null); return r.ok ? d : null; })
+      .then((d) => setSidebarStats(d?.stats && typeof d.stats.totalUsers === 'number' && typeof d.stats.totalPosts === 'number' ? d.stats : null))
+      .catch(() => {});
+  }, []);
 
   const history = Array.isArray(data?.history) ? data.history : [];
   const histCpu = useMemo(() => history.map((h: any) => h.cpu), [history]);
@@ -60,29 +95,39 @@ export default function InfrastructurePage() {
   const histVar = useMemo(() => history.map((h: any) => h.varnishHit), [history]);
 
   if (loading) return <div className="p-6 text-sm text-[var(--text-secondary)]">Loading infrastructure telemetry...</div>;
-  if (error) return <div className="p-6"><div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm">{error}</div></div>;
+  if (error) return <div className="p-6"><div className="rounded-lg border border-border bg-danger-soft p-4 text-sm text-danger">{error}</div></div>;
   if (!data) return null;
 
   const cpu = data.overview?.cpu; const mem = data.overview?.memory; const disk = data.overview?.disk; const uptime = data.overview?.uptime;
   const services = data.services?.data?.services || data.services?.services || [];
   const hap = data.loadBalancing; const varnish = data.caches?.varnish; const mc = data.caches?.memcached;
   const pg = data.database; const waf = data.security?.waf; const tls = data.security?.tls; const exposure = data.security?.exposure; const backup = data.backup;
-  const arch = data.architecture || [];
+  const arch = Array.isArray(data.architecture) ? data.architecture : [];
+  const limitations = Array.isArray(data.limitations) ? data.limitations : [];
   const selectedNode = arch.find((n: any) => n.id === selected);
 
+  const liveServices: any[] = Array.isArray(services) ? services : [];
+  const activeCount = liveServices.filter((s: any) => s.active && s.name !== 'memcached').length;
+  const hasMemcached = liveServices.some((s: any) => s.name === 'memcached');
+  const archStatus = (id: string) => arch.find((n: any) => n.id === id)?.status || 'unknown';
+
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="mx-auto w-full max-w-[1024px] p-4 md:p-6 space-y-6">
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Infrastructure Command Center</h1>
-          <p className="text-sm text-[var(--text-secondary)]">Real read-only telemetry. Unavailable/stale metrics are explicit. No synthetic values.</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <p className="font-mono text-mono-sm tabular-nums text-text-muted">ADMIN · PEMANTAUAN SISTEM</p>
+          <h1 className="mt-1 font-display text-headline-lg text-text-primary">Infrastruktur Discussly</h1>
+          <p className="mt-1 font-body text-body-md text-text-secondary">Status layanan produksi, jalur permintaan HTTP, dan catatan topologi basis data kampus.</p>
+          <p className="mt-3 font-mono text-mono-sm tabular-nums text-text-primary">
+            <span className="text-success">[OK]</span> {activeCount} layanan aktif{hasMemcached ? ' · 1 tidak dipakai' : ''}{sidebarStats ? ` · ${sidebarStats.totalUsers} anggota · ${sidebarStats.totalPosts} postingan` : ''}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-3">
             <Badge state={data.overall} text={`Overall: ${data.overall || 'unknown'}`} />
             <Badge state={data.stale ? 'degraded' : 'ok'} text={data.stale ? 'Stale snapshot' : (data.source === 'snapshot' ? 'Snapshot' : 'Live')} />
-            {data.snapshotAgeMs != null ? <span className="text-[11px] text-[var(--text-secondary)] self-center">Snapshot age: {Math.round(data.snapshotAgeMs/1000)}s</span> : null}
+            {data.snapshotAgeMs != null ? <span className="font-mono text-mono-sm text-text-secondary self-center">Snapshot age: {Math.round(data.snapshotAgeMs/1000)}s</span> : null}
           </div>
         </div>
-        <div className="text-right text-xs text-[var(--text-secondary)]">
+        <div className="text-right font-body text-body-sm text-text-secondary">
           <div>Collected: {data.collectedAt ? new Date(data.collectedAt).toLocaleString() : 'Unavailable'}</div>
           <div>Freshness: {ageText(data.collectedAt)}</div>
           <div>Host: {data.host?.hostname || 'unknown'} ({data.host?.platform || '?'}/{data.host?.arch || '?'})</div>
@@ -96,28 +141,44 @@ export default function InfrastructurePage() {
         <Stat label="Uptime" value={uptime?.data?.seconds != null ? `${Math.floor(uptime.data.seconds/3600)}h ${Math.floor((uptime.data.seconds%3600)/60)}m` : 'Unavailable'} sub="Host uptime" state={uptime?.state} />
       </section>
 
-      <section className="grid lg:grid-cols-3 gap-4">
-        <Card title="Service Status" right={<Badge state={data.services?.state} text={data.services?.state || 'unknown'} />}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {services.length ? services.map((s: any) => (
-              <div key={s.name} className="rounded-lg border border-[var(--border)] p-2 flex items-center justify-between gap-2 text-sm">
-                <span className="truncate">{s.name}</span><Badge state={s.active ? 'ok' : 'error'} text={s.status || 'unknown'} />
+      <section>
+        <h2 className="font-display text-headline-md text-text-primary">Status Layanan</h2>
+        <p className="mt-1 font-mono text-mono-sm tabular-nums text-text-muted">Indikator: [OK] / [FAIL] / [—]</p>
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {services.length ? services.map((s: any) => {
+            const meta = SERVICE_META[s.name] || { label: s.name, port: '', desc: '' };
+            const isMemcached = s.name === 'memcached';
+            return (
+              <div key={s.name} className="rounded-lg border border-border p-4 bg-surface-elevated">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-headline text-title-lg text-text-primary">{meta.label}</h3>
+                  {isMemcached ? (
+                    <span className="font-mono text-mono-sm tabular-nums text-text-muted">[—] tidak dipakai app</span>
+                  ) : (
+                    <Badge state={s.active ? 'ok' : 'error'} text={s.status || 'unknown'} />
+                  )}
+                </div>
+                {meta.desc ? <p className="mt-1.5 font-body text-body-sm text-text-secondary">{meta.desc}</p> : null}
+                {meta.port ? <p className="mt-1.5 font-mono text-mono-sm tabular-nums text-text-muted">{meta.port}</p> : null}
+                <p className={`mt-1.5 font-body text-body-sm ${isMemcached ? 'text-text-muted' : ''}`}>{isMemcached ? 'tidak dipakai app' : 'aktif'}</p>
               </div>
-            )) : <div className="text-sm text-[var(--text-secondary)]">{data.services?.note || 'Service telemetry unavailable'}</div>}
-          </div>
-        </Card>
+            );
+          }) : <div className="font-body text-body-md text-text-secondary">{data.services?.note || 'Service telemetry unavailable'}</div>}
+        </div>
+      </section>
 
-        <Card title="Infrastructure Topology" right={<span className="text-[11px] text-[var(--text-secondary)]">click for details</span>}>
+      <section className="grid lg:grid-cols-2 gap-4">
+        <Card title="Infrastructure Topology" right={<span className="font-mono text-mono-sm text-text-secondary">click for details</span>}>
           <div className="grid grid-cols-2 gap-2 text-sm">
             {arch.map((n: any) => (
-              <button key={n.id} onClick={() => setSelected(n.id === selected ? null : n.id)} className={`text-left rounded-lg border p-2 transition-colors ${selected === n.id ? 'border-blue-500/50 bg-blue-500/5' : 'border-[var(--border)] hover:bg-[var(--bg-primary)]'}`}>
+              <button key={n.id} onClick={() => setSelected(n.id === selected ? null : n.id)} className={`text-left rounded-lg border p-2 transition-colors duration-state-change ${selected === n.id ? 'border-[var(--accent)] bg-accent-soft' : 'border-border hover:bg-hover'}`}>
                 <div className="flex items-center justify-between gap-2"><span className="font-medium truncate">{n.label}</span><Badge state={n.status === 'active' ? 'ok' : n.status} text={n.status} /></div>
                 <div className="text-[11px] text-[var(--text-secondary)] mt-1 truncate">{n.note}</div>
               </button>
             ))}
           </div>
           {selectedNode && (
-            <div className="mt-3 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-sm">
+            <div className="mt-3 rounded-lg border border-[var(--accent)] bg-accent-soft p-3 text-sm">
               <div className="flex items-center justify-between"><div className="font-medium">{selectedNode.label}</div><Badge state={selectedNode.status === 'active' ? 'ok' : selectedNode.status} text={selectedNode.status} /></div>
               <div className="text-xs text-[var(--text-secondary)] mt-1">{selectedNode.note}</div>
               <div className="text-xs text-[var(--text-secondary)] mt-2">Last collected: {ageText(data.collectedAt)}. Dependencies and detailed metrics shown in related panels. Logical redundancy only on single host.</div>
@@ -127,11 +188,32 @@ export default function InfrastructurePage() {
 
         <Card title="Recent Trends" right={<span className="text-[11px] text-[var(--text-secondary)]">{history.length} samples</span>}>
           <div className="space-y-3">
-            <div><div className="text-xs text-[var(--text-secondary)] mb-1">CPU usage %</div><Spark values={histCpu} color="#60a5fa" /></div>
-            <div><div className="text-xs text-[var(--text-secondary)] mb-1">Memory %</div><Spark values={histMem} color="#a78bfa" /></div>
-            <div><div className="text-xs text-[var(--text-secondary)] mb-1">Varnish hit %</div><Spark values={histVar} color="#34d399" /></div>
+            <div><div className="text-xs text-[var(--text-secondary)] mb-1">CPU usage %</div><Spark values={histCpu} color="var(--accent)" /></div>
+            <div><div className="text-xs text-[var(--text-secondary)] mb-1">Memory %</div><Spark values={histMem} color="var(--text-muted)" /></div>
+            <div><div className="text-xs text-[var(--text-secondary)] mb-1">Varnish hit %</div><Spark values={histVar} color="var(--success)" /></div>
           </div>
         </Card>
+      </section>
+
+      <section>
+        <h2 className="font-display text-headline-md text-text-primary">Ringkasan Arsitektur</h2>
+        <p className="mt-1 font-body text-body-md text-text-secondary">Jalur Permintaan Aktif</p>
+        <ol className="mt-3 space-y-2">
+          {[
+            { id: 'edge', label: 'HAProxy (Edge Load Balancer · 80/443)', desc: 'Menerima lalu lintas HTTPS dan meneruskan ke lapisan cache.' },
+            { id: 'varnish', label: 'Varnish HTTP Cache (port 6081)', desc: 'Menyajikan konten publik ter-cache atau meneruskan miss ke Apache A/B.' },
+            { id: 'app-a', label: 'Apache A/B → Next.js A/B (port 3101 / 3102)', desc: 'Pembagian beban aktif/aktif ke dua proses Next.js untuk render dan API.' },
+            { id: 'crdb', label: 'CockroachDB (port 26257)', desc: 'Penyimpanan utama untuk anggota dan postingan. Memcached (port 11211) terpasang di server tetapi tidak dihubungkan ke aplikasi.' },
+          ].map((step, i) => (
+            <li key={step.id} className="flex items-start gap-3 rounded-lg border border-border bg-surface-elevated p-4">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-text-primary font-mono text-mono-sm text-background">{i + 1}</span>
+              <span className="min-w-0">
+                <span className="block font-headline text-title-lg text-text-primary">{step.label} <Badge state={archStatus(step.id) === 'active' ? 'ok' : archStatus(step.id)} text={archStatus(step.id)} /></span>
+                <span className="mt-0.5 block font-body text-body-sm text-text-secondary">{step.desc}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="grid md:grid-cols-2 gap-4">
@@ -184,7 +266,7 @@ export default function InfrastructurePage() {
       <section>
         <Card title="Limitations / Truthfulness">
           <ul className="text-sm text-[var(--text-secondary)] list-disc pl-5 space-y-1">
-            {(data.limitations || []).map((l: string, i: number) => <li key={i}>{l}</li>)}
+            {limitations.map((l: string, i: number) => <li key={i}>{l}</li>)}
           </ul>
         </Card>
       </section>
