@@ -193,7 +193,7 @@ function buildArchitecture(services: Metric) {
     { id: 'app-a', label: 'Next.js A :3101', status: st('discussly-app-a'), note: 'Application instance' },
     { id: 'app-b', label: 'Next.js B :3102', status: st('discussly-app-b'), note: 'Application instance' },
     { id: 'crdb', label: 'CockroachDB :26257', status: st('cockroachdb'), note: 'Primary DB (single node)' },
-    { id: 'memcached', label: 'Memcached :11211', status: st('memcached'), note: 'Installed (app does not use it)' },
+    { id: 'memcached', label: 'Memcached :11211', status: st('memcached'), note: 'App cache: anonymous public feed (TTL 15s)' },
     { id: 'netdata', label: 'Netdata :19999', status: st('netdata'), note: 'Host monitoring' },
     { id: 'backup', label: 'Backup Subsystem', status: 'unknown', note: 'File/cron based; verify freshness' },
   ];

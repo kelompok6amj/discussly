@@ -50,16 +50,17 @@ function Spark({ values, color = 'currentColor' }: { values: Array<number | null
 }
 
 // Known services: port + description (verified live facts, from the design spec).
-const SERVICE_META: Record<string, { label: string; port: string; desc: string }> = {
+type ServiceMeta = { label: string; port: string; desc: string; link?: string; hint?: string };
+const SERVICE_META: Record<string, ServiceMeta> = {
   haproxy: { label: 'HAProxy', port: 'port 80 / 443', desc: 'Penyeimbang beban masuk & terminasi TLS pada gerbang depan klaster.' },
   varnish: { label: 'Varnish', port: 'port 6081', desc: 'Lapisan cache HTTP untuk aset statis dan respons halaman publik.' },
   apache2: { label: 'Apache A/B', port: 'port 8081 / 8082', desc: 'Peladen web hulu ganda (node A dan node B) sebagai reverse proxy internal.' },
   'discussly-app-a': { label: 'Next.js A', port: 'port 3101', desc: 'Runtime aplikasi SSR dan API Discussly (instance A).' },
   'discussly-app-b': { label: 'Next.js B', port: 'port 3102', desc: 'Runtime aplikasi SSR dan API Discussly (instance B).' },
-  cockroachdb: { label: 'CockroachDB', port: 'port 26257', desc: 'Basis data SQL terdistribusi untuk data pengguna, utas, dan relasi pengikut.' },
-  memcached: { label: 'Memcached', port: 'port 11211', desc: 'Layanan cache memori terpasang di host, namun saat ini tidak digunakan oleh aplikasi.' },
+  cockroachdb: { label: 'CockroachDB', port: 'port 26257', desc: 'Basis data SQL terdistribusi untuk data pengguna, utas, dan relasi pengikut.', link: 'http://localhost:8090', hint: 'Konsol web: buka lewat SSH tunnel' },
+  memcached: { label: 'Memcached', port: 'port 11211', desc: 'Cache aplikasi untuk feed publik anonim (TTL 15 detik).' },
   named: { label: 'BIND9', port: 'port 53', desc: 'DNS otoritatif kampus untuk discussly.test.' },
-  netdata: { label: 'Netdata', port: 'port 19999', desc: 'Pemantauan host.' },
+  netdata: { label: 'Netdata', port: 'port 19999', desc: 'Pemantauan host.', link: 'http://localhost:19999', hint: 'Buka lewat SSH tunnel' },
   ufw: { label: 'UFW', port: 'firewall', desc: 'Firewall host.' },
 };
 
@@ -107,8 +108,7 @@ export default function InfrastructurePage() {
   const selectedNode = arch.find((n: any) => n.id === selected);
 
   const liveServices: any[] = Array.isArray(services) ? services : [];
-  const activeCount = liveServices.filter((s: any) => s.active && s.name !== 'memcached').length;
-  const hasMemcached = liveServices.some((s: any) => s.name === 'memcached');
+  const activeCount = liveServices.filter((s: any) => s.active).length;
   const archStatus = (id: string) => arch.find((n: any) => n.id === id)?.status || 'unknown';
 
   return (
@@ -119,7 +119,7 @@ export default function InfrastructurePage() {
           <h1 className="mt-1 font-display text-headline-lg text-text-primary">Infrastruktur Discussly</h1>
           <p className="mt-1 font-body text-body-md text-text-secondary">Status layanan produksi, jalur permintaan HTTP, dan catatan topologi basis data kampus.</p>
           <p className="mt-3 font-mono text-mono-sm tabular-nums text-text-primary">
-            <span className="text-success">[OK]</span> {activeCount} layanan aktif{hasMemcached ? ' · 1 tidak dipakai' : ''}{sidebarStats ? ` · ${sidebarStats.totalUsers} anggota · ${sidebarStats.totalPosts} postingan` : ''}
+            <span className="text-success">[OK]</span> {activeCount} layanan aktif{sidebarStats ? ` · ${sidebarStats.totalUsers} anggota · ${sidebarStats.totalPosts} postingan` : ''}
           </p>
           <div className="mt-2 flex flex-wrap gap-3">
             <Badge state={data.overall} text={`Overall: ${data.overall || 'unknown'}`} />
@@ -146,23 +146,24 @@ export default function InfrastructurePage() {
         <p className="mt-1 font-mono text-mono-sm tabular-nums text-text-muted">Indikator: [OK] / [FAIL] / [—]</p>
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {services.length ? services.map((s: any) => {
-            const meta = SERVICE_META[s.name] || { label: s.name, port: '', desc: '' };
-            const isMemcached = s.name === 'memcached';
-            return (
-              <div key={s.name} className="rounded-lg border border-border p-4 bg-surface-elevated">
+            const meta: ServiceMeta = SERVICE_META[s.name] || { label: s.name, port: '', desc: '' };
+            const inner = (
+              <>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-headline text-title-lg text-text-primary">{meta.label}</h3>
-                  {isMemcached ? (
-                    <span className="font-mono text-mono-sm tabular-nums text-text-muted">[—] tidak dipakai app</span>
-                  ) : (
-                    <Badge state={s.active ? 'ok' : 'error'} text={s.status || 'unknown'} />
-                  )}
+                  <Badge state={s.active ? 'ok' : 'error'} text={s.status || 'unknown'} />
                 </div>
                 {meta.desc ? <p className="mt-1.5 font-body text-body-sm text-text-secondary">{meta.desc}</p> : null}
                 {meta.port ? <p className="mt-1.5 font-mono text-mono-sm tabular-nums text-text-muted">{meta.port}</p> : null}
-                <p className={`mt-1.5 font-body text-body-sm ${isMemcached ? 'text-text-muted' : ''}`}>{isMemcached ? 'tidak dipakai app' : 'aktif'}</p>
-              </div>
+                {meta.hint ? <p className="mt-1.5 font-mono text-mono-sm tabular-nums text-text-muted">{meta.hint}</p> : null}
+                <p className="mt-1.5 font-body text-body-sm">aktif</p>
+              </>
             );
+            const cardCls = 'rounded-lg border border-border p-4 bg-surface-elevated';
+            if (meta.link) {
+              return <a key={s.name} href={meta.link} target="_blank" rel="noreferrer" className={`${cardCls} block hover:bg-hover transition-colors`}>{inner}</a>;
+            }
+            return <div key={s.name} className={cardCls}>{inner}</div>;
           }) : <div className="font-body text-body-md text-text-secondary">{data.services?.note || 'Service telemetry unavailable'}</div>}
         </div>
       </section>
@@ -203,7 +204,7 @@ export default function InfrastructurePage() {
             { id: 'edge', label: 'HAProxy (Edge Load Balancer · 80/443)', desc: 'Menerima lalu lintas HTTPS dan meneruskan ke lapisan cache.' },
             { id: 'varnish', label: 'Varnish HTTP Cache (port 6081)', desc: 'Menyajikan konten publik ter-cache atau meneruskan miss ke Apache A/B.' },
             { id: 'app-a', label: 'Apache A/B → Next.js A/B (port 3101 / 3102)', desc: 'Pembagian beban aktif/aktif ke dua proses Next.js untuk render dan API.' },
-            { id: 'crdb', label: 'CockroachDB (port 26257)', desc: 'Penyimpanan utama untuk anggota dan postingan. Memcached (port 11211) terpasang di server tetapi tidak dihubungkan ke aplikasi.' },
+            { id: 'crdb', label: 'CockroachDB (port 26257)', desc: 'Penyimpanan utama untuk anggota dan postingan. Memcached (port 11211) menyimpan cache feed publik anonim (TTL 15 detik).' },
           ].map((step, i) => (
             <li key={step.id} className="flex items-start gap-3 rounded-lg border border-border bg-surface-elevated p-4">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-text-primary font-mono text-mono-sm text-background">{i + 1}</span>
