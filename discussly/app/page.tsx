@@ -60,7 +60,6 @@ export default function HomePage() {
           <header className="sticky top-0 z-20 border-b border-border bg-background px-4 pt-4 sm:px-5">
             <div className="flex items-center justify-between pb-4">
               <h1 className="font-display text-headline-lg text-text-primary">Beranda</h1>
-              <span className="font-mono text-mono-sm tabular-nums text-text-muted">UGM · Bulaksumur</span>
             </div>
             <div className="flex border-b border-border" role="tablist" aria-label="Filter linimasa beranda">
               <TabButton active={tab === 'forYou'} onClick={() => setTab('forYou')} icon={<Compass size={18} />}>Untuk kamu</TabButton>

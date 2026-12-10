@@ -34,10 +34,9 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-[440px]">
-        <p className="font-mono text-mono-sm tabular-nums text-text-muted">Bulaksumur</p>
         <h1 className="mt-1 font-display text-display-lg text-text-primary">Daftar</h1>
         <p className="mt-1.5 font-body text-body-md text-text-secondary">
-          Buat akun baru untuk mulai menulis utas dan mengikuti diskusi kampus UGM.
+          Buat akun baru untuk mulai menulis utas dan mengikuti diskusi.
         </p>
 
         {error && (

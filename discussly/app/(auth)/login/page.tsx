@@ -41,10 +41,9 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-[440px]">
-        <p className="font-mono text-mono-sm tabular-nums text-text-muted">Bulaksumur</p>
         <h1 className="mt-1 font-display text-display-lg text-text-primary">Masuk</h1>
         <p className="mt-1.5 font-body text-body-md text-text-secondary">
-          Gunakan akun Discussly atau email institusi kamu untuk bergabung dalam diskusi.
+          Gunakan akun Discussly atau email kamu untuk bergabung dalam diskusi.
         </p>
 
         {error && (
@@ -65,7 +64,7 @@ export default function LoginPage() {
               id="login-identifier"
               type="text"
               required
-              placeholder="nama@mail.ugm.ac.id"
+              placeholder="nama@email.com"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               className="input"
@@ -105,11 +104,11 @@ export default function LoginPage() {
 
         <button
           type="button"
-          onClick={() => setInfo('Masuk dengan UGM (Google) belum tersedia. Silakan masuk dengan akun Discussly.')}
+          onClick={() => setInfo('Masuk dengan Google belum tersedia. Silakan masuk dengan akun Discussly.')}
           className="btn btn-secondary w-full py-3"
         >
           <GoogleG />
-          Masuk dengan UGM (Google)
+          Masuk dengan Google
         </button>
 
         <p className="mt-5 text-center font-body text-body-sm text-text-secondary">

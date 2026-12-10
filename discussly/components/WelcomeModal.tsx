@@ -7,7 +7,7 @@ import { X, TrendingUp, UserPlus, ShieldCheck, ArrowRight } from 'lucide-react';
 const SEEN_KEY = 'discussly_welcome_seen_v1';
 
 const POINTS = [
-  { icon: <TrendingUp size={15} className="shrink-0 text-accent" />, title: 'Topik hangat kampus & nasional', desc: 'Pantau percakapan dari Bulaksumur hingga isu publik Indonesia.' },
+  { icon: <TrendingUp size={15} className="shrink-0 text-accent" />, title: 'Topik hangat kampus & nasional', desc: 'Pantau percakapan hangat hingga isu publik Indonesia.' },
   { icon: <UserPlus size={15} className="shrink-0 text-accent" />, title: 'Ikuti tokoh favorit', desc: 'Terhubung dengan mahasiswa, akademisi, dan figur publik.' },
   { icon: <ShieldCheck size={15} className="shrink-0 text-accent" />, title: 'Diskusi sehat & termoderasi', desc: 'Utas percakapan yang tertib, jernih, dan dapat dipertanggungjawabkan.' },
 ];
@@ -71,7 +71,6 @@ export default function WelcomeModal() {
 
         {/* Body */}
         <div className="px-6 pb-6 pt-5">
-          <p className="font-mono text-mono-sm tabular-nums text-text-muted">UGM · 2026</p>
           <h2 className="mt-1 font-display text-display-lg text-text-primary">
             Selamat datang!
           </h2>

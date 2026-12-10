@@ -26,7 +26,7 @@ const splineSansMono = Spline_Sans_Mono({
 
 export const metadata = {
   title: 'Discussly: Where conversations find their depth',
-  description: 'Forum kampus Universitas Gadjah Mada. Tempat ngobrol kampus dan Indonesia, dari trending topik sampai tugas kuliah.',
+  description: 'Forum diskusi umum. Tempat ngobrol dan berdiskusi, dari trending topik sampai tugas kuliah.',
 };
 
 export default function RootLayout({
